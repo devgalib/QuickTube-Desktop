@@ -1,0 +1,222 @@
+import { Theme, App, Tip } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Icon, Label, Small, Heading, Press, IconBtn, Btn, Field, Look, Scroll, Check } from "widgets.slint";
+
+export struct MenuItem { text: string, hint: string, icon: image, on: bool, line: bool, off: bool, bad: bool }
+/// The one menu: for right-clicks, ⋮ and lists of choices.
+export global Popup {
+    in-out property <bool> open;
+    in-out property <length> x;
+    in-out property <length> y;
+    in property <string> title;
+    in property <[MenuItem]> items;
+    /// Counts the menus shown: one that follows another directly takes the keyboard again.
+    in-out property <int> times;
+    in-out property <int> at: -1;
+    callback chosen(int);
+    callback closed();
+    /// Where the next menu opens: the control's lower left corner.
+    public function place(px: length, py: length) { x = px; y = py; }
+}
+export global Toast {
+    in property <string> text;
+    in property <string> button;
+    in property <bool> on;
+    callback clicked();
+}
+export struct Choice { text: string, on: bool }
+/// A question with an answer: yes or no, a name, or one of a list.
+export global Ask {
+    in property <bool> open;
+    in property <string> title;
+    in property <string> text;
+    in property <bool> field;
+    in property <bool> field-2;
+    in property <bool> secret;
+    in-out property <string> value;
+    in-out property <string> value-2;
+    in property <string> hint;
+    in property <string> hint-2;
+    in property <string> error;
+    in property <string> ok;
+    in property <bool> danger;
+    in property <[Choice]> choices;
+    callback answer(bool);
+    callback choose(int);
+    callback edited();
+}
+
+export component MenuLayer inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    private property <length> w: 250px * Theme.scale;
+    private property <length> rh: 34px * Theme.scale;
+    if Popup.open: Rectangle {
+        TouchArea {
+            pointer-event(e) => { if (e.kind == PointerEventKind.down) { Popup.open = false; Popup.closed(); } }
+            scroll-event(e) => { accept }
+        }
+        box := Rectangle {
+            property <length> tall: Popup.items.length * root.rh + 12px + (Popup.title == "" ? 0px : 32px);
+            width: min(root.w, root.width - 16px);
+            height: min(self.tall, root.height - 16px);
+            x: clamp(Popup.x, 8px, max(8px, root.width - self.width - 8px));
+            y: Popup.y + self.height > root.height - 8px ? max(8px, root.height - self.height - 8px) : max(8px, Popup.y);
+            border-radius: 10px;
+            background: Theme.raised;
+            border-width: 1px;
+            border-color: Theme.line;
+            drop-shadow-blur: 28px;
+            drop-shadow-offset-y: 6px;
+            drop-shadow-color: #00000070;
+            fs := FocusScope {
+                init => { self.focus(); }
+                property <int> times: Popup.times;
+                changed times => { self.focus(); }
+                key-pressed(e) => {
+                    if (e.text == Key.DownArrow || (e.text == Key.Tab && !e.modifiers.shift)) { Popup.at = mod(Popup.at + 1, Popup.items.length); ms.to((Popup.at - 5) * root.rh); return accept; }
+                    if (e.text == Key.UpArrow || e.text == Key.Backtab) { Popup.at = mod(max(Popup.at, 0) - 1 + Popup.items.length, Popup.items.length); return accept; }
+                    if (e.text == Key.Escape) { Popup.open = false; Popup.closed(); return accept; }
+                    if (e.text == Key.Return || e.text == " ") { if (Popup.at >= 0) { root.pick(Popup.at); } return accept; }
+                    accept
+                }
+                if Popup.title != "": Small { x: 14px; y: 8px; width: parent.width - 28px; text: Popup.title; font-weight: 700; }
+                ms := Scroll {
+                    y: Popup.title == "" ? 6px : 32px;
+                    height: parent.height - self.y - 6px;
+                    content: Popup.items.length * root.rh;
+                    for m[i] in Popup.items: Rectangle {
+                        x: 5px; y: i * root.rh; width: box.width - 10px; height: root.rh;
+                        accessible-role: list-item;
+                        accessible-label: m.text;
+                        accessible-item-selected: m.on;
+                        opacity: m.off ? 0.45 : 1;
+                        if m.line: Rectangle { y: 0; height: 1px; background: Theme.line; }
+                        Rectangle { y: m.line ? 2px : 0; height: parent.height - self.y; border-radius: 7px; background: !m.off && (Popup.at == i || ta.has-hover) ? Theme.hover : transparent; }
+                        HorizontalLayout {
+                            padding-left: 9px; padding-right: 9px; spacing: 10px;
+                            if m.icon.width > 0: VerticalLayout { alignment: center; Icon { source: m.icon; size: 18px * Theme.scale; tint: m.bad ? Theme.bad : Theme.dim; } }
+                            Label { text: m.text; font-size: Theme.f13; color: m.bad ? Theme.bad : m.on ? Theme.accent-text : Theme.text; horizontal-stretch: 1; }
+                            if m.hint != "": Small { text: m.hint; font-size: Theme.f11; }
+                            if m.on: VerticalLayout { alignment: center; Icon { source: Icons.check; size: 17px * Theme.scale; tint: Theme.accent-text; } }
+                        }
+                        ta := TouchArea { mouse-cursor: m.off ? default : pointer; clicked => { root.pick(i); } }
+                    }
+                }
+            }
+        }
+    }
+    function pick(i: int) { if (!Popup.items[i].off) { Popup.open = false; Popup.chosen(i); } }
+}
+
+export component TipLayer inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    property <bool> show;
+    Timer { interval: 500ms; running: Tip.on && !root.show; triggered => { root.show = true; } }
+    changed show => { }
+    property <bool> on: Tip.on;
+    changed on => { if (!on) { show = false; } }
+    if show && Tip.on && !Popup.open: Rectangle {
+        width: t.preferred-width + 18px;
+        height: t.preferred-height + 10px;
+        x: clamp(Tip.x - self.width / 2, 6px, max(6px, root.width - self.width - 6px));
+        y: Tip.y + Tip.h + self.height + 8px > root.height ? Tip.y - self.height - 6px : Tip.y + Tip.h + 6px;
+        border-radius: 7px;
+        background: Theme.dark ? #2A313B : #12161B;
+        t := Text { text: Tip.text; color: #EDF1F5; font-size: Theme.f12; font-weight: 500; }
+    }
+}
+
+export component ToastLayer inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    if Toast.on: Rectangle {
+        width: min(root.width - 24px, l.preferred-width);
+        height: 46px * Theme.scale;
+        x: (root.width - self.width) / 2;
+        y: root.height - self.height - 22px;
+        border-radius: 12px;
+        background: Theme.dark ? #2A313B : #12161B;
+        drop-shadow-blur: 24px;
+        drop-shadow-color: #00000066;
+        accessible-role: text;
+        accessible-label: Toast.text;
+        l := HorizontalLayout {
+            padding-left: 18px;
+            padding-right: Toast.button == "" ? 18px : 6px;
+            spacing: 10px;
+            Text { text: Toast.text; color: #EDF1F5; font-size: Theme.f13; font-weight: 500; vertical-alignment: center; overflow: elide; }
+            if Toast.button != "": VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: b.preferred-width + 22px; height: 32px * Theme.scale;
+                    b := Text { text: Toast.button; color: Theme.dark ? Theme.accent : Theme.accent-2.brighter(20%); font-size: Theme.f13; font-weight: 700; }
+                    Press { name: Toast.button; clicked => { Toast.clicked(); } }
+                }
+            }
+        }
+    }
+}
+
+export component AskLayer inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    if Ask.open: Rectangle {
+        background: Theme.shade;
+        TouchArea { clicked => { Ask.answer(false); } scroll-event(e) => { accept } }
+        fs := FocusScope {
+            init => { if (Ask.field) { f1.take-focus(); f1.select-all(); } else { self.focus(); } }
+            key-pressed(e) => {
+                if (e.text == Key.Escape) { Ask.answer(false); return accept; }
+                if (e.text == Key.Return && Ask.ok != "") { Ask.answer(true); return accept; }
+                accept
+            }
+            Rectangle {
+                width: min(root.width - 32px, 440px);
+                height: min(root.height - 32px, v.preferred-height);
+                border-radius: Theme.r-panel;
+                background: Theme.raised;
+                border-width: 1px;
+                border-color: Theme.line;
+                drop-shadow-blur: 40px;
+                drop-shadow-color: #00000080;
+                clip: true;
+                TouchArea { }
+                v := VerticalLayout {
+                    padding: 20px;
+                    spacing: 12px;
+                    Heading { text: Ask.title; wrap: word-wrap; }
+                    if Ask.text != "": Label { text: Ask.text; color: Theme.dim; font-size: Theme.f13; wrap: word-wrap; }
+                    f1 := Field { visible: Ask.field; height: Ask.field ? self.h : 0px; text <=> Ask.value; hint: Ask.hint; type: Ask.secret ? InputType.password : InputType.text; accepted => { Ask.answer(true); } edited => { Ask.edited(); } }
+                    if Ask.field-2: Field { text <=> Ask.value-2; hint: Ask.hint-2; type: Ask.secret ? InputType.password : InputType.text; accepted => { Ask.answer(true); } edited => { Ask.edited(); } }
+                    if Ask.error != "": Label { text: Ask.error; color: Theme.bad; font-size: Theme.f12; wrap: word-wrap; }
+                    if Ask.choices.length > 0: Scroll {
+                        content: Ask.choices.length * 40px * Theme.scale;
+                        height: min(self.content, 320px);
+                        for c[i] in Ask.choices: Rectangle {
+                            x: 0; y: i * 40px * Theme.scale; height: 40px * Theme.scale; width: parent.width - 12px;
+                            Press { name: c.text; checkable: true; checked: c.on; clicked => { Ask.choose(i); } }
+                            HorizontalLayout { padding-left: 8px; spacing: 12px; VerticalLayout { alignment: center; Icon { source: c.on ? Icons.check-box : Icons.check-box-blank; tint: c.on ? Theme.accent-text : Theme.dim; } } Label { text: c.text; } }
+                        }
+                    }
+                    HorizontalLayout {
+                        alignment: end;
+                        spacing: 8px;
+                        padding-top: 4px;
+                        Btn { text: Ask.ok == "" ? @tr("Close") : @tr("Cancel"); look: ghost; clicked => { Ask.answer(false); } }
+                        if Ask.ok != "": Btn { text: Ask.ok; look: Ask.danger ? Look.danger : Look.primary; clicked => { Ask.answer(true); } }
+                    }
+                }
+            }
+        }
+    }
+}

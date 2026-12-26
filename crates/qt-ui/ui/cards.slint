@@ -1,0 +1,369 @@
+import { Theme, App, Hand } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Icon, Label, Small, Heading, Press, IconBtn, Btn, Check, Bone, Scroll, Shelf, Notice, Spinner, Chip, Round, Look } from "widgets.slint";
+
+/// One entry of any list: a video, song, channel, playlist or file.
+export struct Card {
+    title: string,
+    by: string,
+    info: string,
+    badge: string,
+    live: bool,
+    /// How far it was watched, 0 to 1.
+    watched: float,
+    picture: image,
+    /// video, short, channel, playlist, song, heading, folder
+    kind: string,
+    picked: bool,
+    /// Playing now.
+    now: bool,
+    has-by-link: bool,
+}
+export struct ShelfData { id: string, title: string, look: string, count: int, more: string }
+
+export global Cards {
+    in property <[Card]> none;
+    /// Some are picked, so a click picks instead of opening.
+    in property <int> picked;
+    in-out property <string> focus-list;
+    in-out property <int> focus-index: -1;
+    callback open(list: string, index: int);
+    callback act(what: string, list: string, index: int);
+    callback menu(list: string, index: int, x: length, y: length);
+    callback pick(list: string, index: int, range: bool);
+}
+
+/// The picture with everything on it.
+component Picture inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    in property <Card> c;
+    in property <string> list;
+    in property <int> index;
+    in property <bool> hover;
+    in property <length> radius: Theme.r-card;
+    in property <bool> small;
+    Rectangle { border-radius: root.radius; background: Theme.field; }
+    if root.c.picture.width == 0 && root.c.title != "": Icon {
+        source: root.c.kind == "song" ? Icons.music-note : root.c.kind == "folder" ? Icons.folder : root.c.kind == "playlist" ? Icons.playlist-play : Icons.movie;
+        tint: Theme.dim.with-alpha(55%);
+        size: min(34px, root.height * 0.4);
+    }
+    Image { width: 100%; height: 100%; source: root.c.picture; image-fit: cover; }
+    if root.c.badge != "" && !root.small: Rectangle {
+        x: root.width - self.width - 7px;
+        y: root.height - self.height - (root.c.watched > 0 ? 11px : 7px);
+        width: b.preferred-width + 11px;
+        height: b.preferred-height + 4px;
+        border-radius: 5px;
+        background: root.c.live ? #D91C32 : #000000C8;
+        b := Text { text: root.c.badge; color: white; font-size: Theme.f11; font-weight: 700; }
+    }
+    if root.c.watched > 0: Rectangle {
+        x: 6px; y: root.height - 7px;
+        width: root.width - 12px;
+        height: 3px;
+        border-radius: 1.5px;
+        background: #FFFFFF55;
+        Rectangle { x: 0; width: parent.width * root.c.watched; border-radius: 1.5px; background: #FF2A3D; }
+    }
+    if root.c.now: Rectangle { border-radius: root.radius; background: #00000088; Icon { source: Icons.equalizer; tint: Theme.accent; size: root.small ? 18px : 30px; } }
+}
+
+component By inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    in property <Card> c;
+    in property <string> list;
+    in property <int> index;
+    in property <bool> center;
+    height: t.preferred-height;
+    t := Small { x: root.center ? (root.width - self.width) / 2 : 0; width: min(self.preferred-width, root.width); text: root.c.by; color: ta.has-hover ? Theme.text : Theme.dim; }
+    ta := TouchArea { x: t.x; width: t.width; enabled: root.c.has-by-link; mouse-cursor: root.c.has-by-link ? pointer : default; clicked => { Cards.act("channel", root.list, root.index); } }
+}
+component OnPicture {
+    in property <image> icon;
+    in property <string> name;
+    in property <bool> on;
+    out property <bool> hover: p.hover;
+    callback clicked();
+    width: 34px; height: 34px;
+    Rectangle { border-radius: 9px; background: root.on ? Theme.accent : p.hover ? #000000E6 : #000000A8; }
+    p := Press { shade: false; tab: false; name: root.name; tip: root.name; radius: 9px; enabled: root.visible; clicked => { root.clicked(); } }
+    Icon { source: root.icon; tint: root.on ? Theme.on-accent : white; size: 20px; }
+}
+
+/// A video as a tile: picture above, words below.
+export component Tile inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    in property <Card> c;
+    in property <string> list;
+    in property <int> index;
+    in property <bool> tab;
+    in property <bool> focused;
+    /// Among other tall ones. Between wide videos a short gets a wide place like the rest.
+    in property <bool> tall;
+    out property <bool> hover: p.hover || play.hover || dl.hover || more.hover || ck.hover;
+    private property <bool> blank: c.title == "" && c.kind == "";
+    private property <bool> round: c.kind == "channel";
+    private property <bool> square: c.kind == "song" || c.kind == "playlist-music" || c.kind == "game";
+    private property <length> ph: round || square ? pic.width : tall ? root.width * 16 / 9 : root.width * 9 / 16;
+    accessible-role: none;
+    if hover && !blank: Rectangle { x: -7px; y: -7px; width: root.width + 14px; height: root.height + 7px; border-radius: Theme.r-panel; background: Theme.hover; }
+    if c.picked: Rectangle { x: -7px; y: -7px; width: root.width + 14px; height: root.height + 7px; border-radius: Theme.r-panel; background: Theme.select; border-width: 2px; border-color: Theme.accent; }
+    if focused: Rectangle { x: -7px; y: -7px; width: root.width + 14px; height: root.height + 7px; border-radius: Theme.r-panel; border-width: 2px; border-color: Theme.accent-text; }
+    p := Press {
+        shade: false;
+        tab: root.tab;
+        enabled: !root.blank;
+        name: root.c.title + (root.c.by == "" ? "" : ", " + root.c.by) + (root.c.badge == "" ? "" : ", " + root.c.badge);
+        clicked => { if (Cards.picked > 0) { Cards.pick(root.list, root.index, false); } else { Cards.open(root.list, root.index); } }
+        menu(x, y) => { Cards.menu(root.list, root.index, x, y); }
+    }
+    pic := Rectangle {
+        y: 0;
+        width: root.round ? min(root.width * 0.62, 150px) : root.width;
+        height: root.round ? self.width : root.ph;
+        x: (root.width - self.width) / 2;
+        if root.blank: Bone { border-radius: root.round ? self.width / 2 : Theme.r-card; }
+        if !root.blank: Picture { c: root.c; list: root.list; index: root.index; hover: root.hover; radius: root.round ? self.width / 2 : Theme.r-card; }
+        if !root.blank && root.hover && Cards.picked == 0 && !root.round: Rectangle { border-radius: Theme.r-card; background: @linear-gradient(180deg, #00000000 45%, #00000088 100%); }
+    }
+    play := OnPicture { x: 8px; y: pic.height - self.height - 8px; visible: root.hover && !root.blank && Cards.picked == 0 && !root.round; icon: Icons.play; name: @tr("Play"); clicked => { Cards.act("play", root.list, root.index); } }
+    dl := OnPicture { x: 8px + self.width + 6px; y: pic.height - self.height - 8px; visible: play.visible && !root.c.live; icon: Icons.download; name: @tr("Download"); clicked => { Cards.act("download", root.list, root.index); } }
+    ck := OnPicture { x: 8px; y: 8px; visible: (root.hover || Cards.picked > 0) && !root.blank && !root.round; icon: root.c.picked ? Icons.check-box : Icons.check-box-blank; name: @tr("Select"); on: root.c.picked; clicked => { Cards.pick(root.list, root.index, false); } }
+    if blank: VerticalLayout {
+        y: root.ph + 10px; x: 0; width: root.width; spacing: 7px;
+        alignment: start;
+        Bone { height: 13px; }
+        HorizontalLayout { alignment: start; Bone { width: root.width * 0.55; height: 11px; } }
+    }
+    if !blank: Rectangle {
+        y: pic.height + 8px; x: 0; width: root.width;
+        height: words.preferred-height;
+        words := VerticalLayout {
+            padding-right: root.round ? 0 : 28px * Theme.scale;
+            padding-left: 0;
+            spacing: 2px;
+            alignment: start;
+            Label { text: root.c.title; wrap: word-wrap; max-lines: root.round ? 1 : 2; font-size: Theme.f14; font-weight: 600; vertical-alignment: top; horizontal-alignment: root.round ? center : left; }
+            if root.c.by != "": By { c: root.c; list: root.list; index: root.index; center: root.round; }
+            if root.c.info != "": Small { text: root.c.info; horizontal-alignment: root.round ? center : left; }
+        }
+    }
+    more := IconBtn {
+        x: root.width - self.width + 4px; y: pic.height + 4px;
+        visible: !root.blank && (root.hover || root.focused || root.tab);
+        size: 28px * Theme.scale; icon-size: 18px * Theme.scale;
+        icon: Icons.more-vert; name: @tr("More");
+        clicked => { Cards.menu(root.list, root.index, self.absolute-position.x, self.absolute-position.y + self.height); }
+    }
+}
+/// The same entry as a row: for playlists, history, songs and "Up next".
+export component Row inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    in property <Card> c;
+    in property <string> list;
+    in property <int> index;
+    in property <bool> tab;
+    in property <bool> focused;
+    in property <bool> number;
+    /// Too low for the line with views and age.
+    private property <bool> low: root.height < 66px * Theme.scale;
+    in property <length> pw: c.kind == "song" ? root.height - 12px : min((root.height - 12px) * 16 / 9, root.width * 0.42);
+    private property <bool> blank: c.title == "" && c.kind == "";
+    private property <bool> wide: root.width > 560px;
+    out property <bool> hover: p.hover || dl.hover || more.hover;
+    accessible-role: none;
+    if c.kind == "heading": Heading { x: 4px; y: root.height - self.height - 10px; text: root.c.title; }
+    Rectangle {
+        visible: root.c.kind != "heading";
+        Rectangle { border-radius: Theme.r-card; background: root.c.picked || root.c.now ? Theme.select : root.hover ? Theme.hover : transparent; border-width: root.focused ? 2px : 0; border-color: Theme.accent-text; }
+        p := Press {
+            shade: false; tab: root.tab; enabled: !root.blank && root.c.kind != "heading"; radius: Theme.r-card;
+            name: root.c.title + (root.c.by == "" ? "" : ", " + root.c.by) + (root.c.badge == "" ? "" : ", " + root.c.badge);
+            clicked => { if (Cards.picked > 0) { Cards.pick(root.list, root.index, false); } else { Cards.open(root.list, root.index); } }
+            menu(x, y) => { Cards.menu(root.list, root.index, x, y); }
+        }
+        HorizontalLayout {
+            padding: 6px;
+            padding-right: 4px;
+            spacing: 12px;
+            if root.number: Small { width: 26px * Theme.scale; text: root.index + 1; horizontal-alignment: right; }
+            if Cards.picked > 0 && !root.blank: VerticalLayout { alignment: center; Check { on: root.c.picked; name: @tr("Select"); tab: false; clicked => { Cards.pick(root.list, root.index, false); } } }
+            Rectangle {
+                width: root.pw;
+                if root.blank: Bone { border-radius: 8px; }
+                if !root.blank: Picture { c: root.c; list: root.list; index: root.index; radius: root.c.kind == "channel" ? self.width / 2 : 8px; small: root.c.kind == "song"; }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+                horizontal-stretch: 1;
+                if root.blank: VerticalLayout { spacing: 8px; Bone { height: 12px; } HorizontalLayout { alignment: start; Bone { width: 120px; height: 10px; } } }
+                if !root.blank: Label { text: root.c.title; font-size: Theme.f13; font-weight: 600; wrap: root.c.kind == "song" ? no-wrap : word-wrap; max-lines: root.height > 62px ? 2 : 1; color: root.c.now ? Theme.accent-text : Theme.text; }
+                if !root.blank && root.c.by != "": By { c: root.c; list: root.list; index: root.index; }
+                if !root.blank && !root.low && root.c.info != "": Small { text: root.c.info; }
+            }
+            if root.c.kind == "song" && root.c.badge != "": Small { text: root.c.badge; }
+            HorizontalLayout {
+                visible: root.hover || root.focused || root.tab;
+                width: root.visible && !root.blank ? (root.wide ? self.preferred-width : more.width) : 0px;
+                dl := IconBtn { visible: root.wide && !root.c.live && !root.blank; width: root.wide ? self.size : 0px; y: (parent.height - self.height) / 2; size: 32px * Theme.scale; icon: Icons.download; name: @tr("Download"); clicked => { Cards.act("download", root.list, root.index); } }
+                more := IconBtn { visible: !root.blank; y: (parent.height - self.height) / 2; size: 32px * Theme.scale; icon: Icons.more-vert; name: @tr("More"); clicked => { Cards.menu(root.list, root.index, self.absolute-position.x, self.absolute-position.y + self.height); } }
+            }
+        }
+    }
+}
+
+/// A long list of cards of which only the visible ones exist. The page's own top comes as children.
+export component Endless inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    in property <string> list;
+    in property <[Card]> cards;
+    in property <int> count: cards.length;
+    /// tiles, rows, songs, shorts, channels
+    in property <string> look: "tiles";
+    in property <bool> loading-more;
+    in property <bool> number;
+    in property <length> side: 24px;
+    in property <length> head;
+    in property <length> tail: 24px;
+    in-out property <length> at <=> s.at;
+    out property <bool> keyboard: fs.has-focus;
+    callback near-end();
+    private property <int> current;
+    private property <length> inner: max(1px, root.width - 2 * side);
+    private property <length> gx: 18px;
+    private property <length> want: look == "shorts" ? 170px : look == "channels" ? 180px : look == "songs" ? 330px : clamp(inner / 8.4, inner > 1500px ? 300px : 262px, 420px);
+    out property <int> columns: look == "rows" ? 1 : max(1, floor((inner + gx) / (want + gx)));
+    private property <length> cw: (inner - (columns - 1) * gx) / columns;
+    private property <length> rh: look == "rows" ? 78px * Theme.scale : look == "songs" ? 60px * Theme.scale : look == "shorts" ? cw * 16 / 9 + 74px * Theme.scale : look == "channels" ? min(cw * 0.62, 150px) + 74px * Theme.scale : cw * 9 / 16 + (90px * Theme.scale) + 14px;
+    private property <int> rows: ceil(count / columns);
+    private property <int> first: clamp(floor((-s.at - head) / rh), 0, max(0, rows - 1));
+    private property <int> shown: min(rows, ceil(s.page / rh) + 2);
+    private property <length> total: head + rows * rh + (loading-more ? 60px : 0px) + tail;
+    private property <bool> end: count > 0 && -s.at + s.page > total - 900px;
+    changed end => { if (end) { near-end(); } }
+    changed count => { if (end) { near-end(); } if (current >= count) { current = max(0, count - 1); } }
+    public function to-top() { s.at = 0; }
+    public function take-focus() { fs.focus(); }
+    private property <int> grab: Hand.grab;
+    changed grab => { if (count > 0) { fs.focus(); } }
+    function show(i: int) {
+        current = clamp(i, 0, max(0, count - 1));
+        Cards.focus-list = list; Cards.focus-index = current;
+        if (head + floor(current / columns) * rh < -s.at) { s.to(head + floor(current / columns) * rh - 12px); }
+        if (head + (floor(current / columns) + 1) * rh > -s.at + s.page) { s.to(head + (floor(current / columns) + 1) * rh - s.page); }
+    }
+    fs := FocusScope {
+        focus-on-click: false;
+        focus-gained => { root.show(root.current); }
+        focus-lost => { Cards.focus-index = -1; }
+        key-pressed(e) => {
+            if (root.count == 0) { return reject; }
+            if (e.modifiers.alt || e.modifiers.control) { return reject; }
+            if (e.text == Key.RightArrow) { root.show(root.current + 1); return accept; }
+            if (e.text == Key.LeftArrow) { root.show(root.current - 1); return accept; }
+            if (e.text == Key.DownArrow) { if (root.current + root.columns < root.count) { root.show(root.current + root.columns); } else { s.by(200px); } return accept; }
+            if (e.text == Key.UpArrow) { if (root.current - root.columns >= 0) { root.show(root.current - root.columns); } else { s.to(0px); } return accept; }
+            if (e.text == Key.PageDown) { root.show(root.current + root.columns * max(1, floor(s.page / root.rh))); return accept; }
+            if (e.text == Key.PageUp) { root.show(root.current - root.columns * max(1, floor(s.page / root.rh))); return accept; }
+            if (e.text == Key.Home) { root.show(0); s.to(0px); return accept; }
+            if (e.text == Key.End) { root.show(root.count - 1); return accept; }
+            if (e.text == Key.Return) { Cards.open(root.list, root.current); return accept; }
+            if (e.text == " ") { Cards.pick(root.list, root.current, e.modifiers.shift); return accept; }
+            if (e.text == Key.Menu || (e.text == Key.F10 && e.modifiers.shift)) {
+                Cards.menu(root.list, root.current, root.absolute-position.x + root.side + mod(root.current, root.columns) * (root.cw + root.gx) + 20px, root.absolute-position.y + root.head + floor(root.current / root.columns) * root.rh + s.at + 40px);
+                return accept;
+            }
+            reject
+        }
+        s := Scroll {
+            keys: true;
+            steps: false;
+            content: root.total;
+            Rectangle {
+                x: 0; y: 0; height: root.total;
+                Rectangle { x: root.side; y: 0; width: root.inner; height: root.head; @children }
+                for k in root.shown: Rectangle {
+                    // Each row element keeps its row until it leaves the page, so hovering and focus don't jump.
+                    property <int> r: root.first + mod(k - mod(root.first, max(1, root.shown)) + root.shown, max(1, root.shown));
+                    x: root.side; y: root.head + r * root.rh;
+                    width: root.inner; height: root.rh;
+                    visible: r < root.rows;
+                    for col in root.columns: Rectangle {
+                        property <int> i: r * root.columns + col;
+                        x: col * (root.cw + root.gx);
+                        width: root.cw;
+                        height: root.rh;
+                        visible: i < root.count;
+                        if root.look == "rows" || root.look == "songs": Row { y: 0; height: root.rh - 4px; c: root.cards[i]; list: root.list; index: i; number: root.number; focused: fs.has-focus && root.current == i; }
+                        if root.look != "rows" && root.look != "songs": Tile { tall: root.look == "shorts"; y: 0; height: root.rh - 14px; c: root.cards[i]; list: root.list; index: i; focused: fs.has-focus && root.current == i; }
+                    }
+                }
+                if root.loading-more: Spinner { x: (root.width - self.width) / 2; y: root.total - root.tail - 44px; }
+            }
+        }
+    }
+}
+
+/// One line of cards that scrolls sideways.
+export component CardShelf inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    in property <string> list;
+    in property <[Card]> cards;
+    in property <int> count: cards.length;
+    in property <string> title;
+    in property <string> look: "tiles";
+    in property <bool> more;
+    in property <length> side;
+    /// Cards without a channel and views.
+    in property <bool> brief;
+    callback see-all();
+    private property <bool> songs: look == "songs";
+    private property <int> lines: songs ? min(4, max(1, count)) : 1;
+    private property <length> cw: songs ? min(340px, max(1px, root.width - 2 * side)) : look == "shorts" ? 160px : look == "channels" ? 150px : look == "squares" ? 168px : clamp(root.width / 8.4, 250px, 400px);
+    private property <length> ch: songs ? 60px * Theme.scale : look == "shorts" ? cw * 16 / 9 + 62px * Theme.scale : look == "channels" ? 93px + 60px * Theme.scale : look == "squares" ? cw + 84px * Theme.scale : cw * 9 / 16 + (brief ? 66px : 84px) * Theme.scale;
+    private property <int> n: ceil(count / lines);
+    private property <int> first: clamp(floor((-sh.at - side) / (cw + 16px)), 0, max(0, n - 1));
+    private property <int> shown: min(n, ceil(root.width / (cw + 16px)) + 2);
+    preferred-height: 44px * Theme.scale + lines * ch + 14px;
+    height: self.preferred-height;
+    Heading { x: root.side; y: 0; height: 36px * Theme.scale; text: root.title; }
+    if more: Btn { x: root.width - root.side - self.width; y: 0; h: 32px * Theme.scale; text: @tr("See all"); look: ghost; clicked => { root.see-all(); } }
+    sh := Shelf {
+        y: 44px * Theme.scale - 8px; height: root.lines * root.ch + 14px;
+        content: root.n * (root.cw + 16px) + 2 * root.side;
+        Rectangle {
+            for k in root.shown: Rectangle {
+                property <int> g: root.first + k;
+                x: root.side + g * (root.cw + 16px); y: 8px;
+                width: root.cw;
+                for line in root.lines: Rectangle {
+                    property <int> i: g * root.lines + line;
+                    y: line * root.ch; height: root.ch;
+                    visible: i < root.count;
+                    if root.songs: Row { y: 0; height: root.ch - 4px; c: root.cards[i]; list: root.list; index: i; tab: i < root.count; }
+                    if !root.songs: Tile { tall: root.look == "shorts"; y: 0; height: root.ch; c: root.cards[i]; list: root.list; index: i; tab: i < root.count; }
+                }
+            }
+        }
+    }
+}

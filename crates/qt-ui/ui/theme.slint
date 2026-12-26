@@ -1,0 +1,83 @@
+import "../../../assets/fonts/jakarta_400.ttf";
+import "../../../assets/fonts/jakarta_500.ttf";
+import "../../../assets/fonts/jakarta_600.ttf";
+import "../../../assets/fonts/jakarta_700.ttf";
+import "../../../assets/fonts/jakarta_800.ttf";
+
+/// Every colour and size. Pages never write their own.
+export global Theme {
+    in property <bool> dark: true;
+    in property <bool> black: false;
+    in property <color> accent: #1DD8B8;
+    in property <color> accent-2: #6C8CFF;
+    in property <color> on-accent: #0B0F14;
+    /// The accent as text, readable on the page in both themes.
+    in property <color> accent-text: #1DD8B8;
+    /// Interface text size, 1 to 1.5.
+    in property <float> scale: 1;
+    in property <bool> calm: false;
+
+    out property <color> bg: !dark ? #F7F8FA : black ? #000000 : #0C0F14;
+    out property <color> side: !dark ? #F2F4F7 : black ? #000000 : #0F1318;
+    out property <color> card: !dark ? #FFFFFF : black ? #0A0B0D : #12161C;
+    out property <color> raised: !dark ? #FFFFFF : black ? #101214 : #161B22;
+    out property <color> field: !dark ? #E9EDF1 : black ? #16181B : #1D232B;
+    out property <color> hover: !dark ? #12161B0F : #FFFFFF12;
+    out property <color> press: !dark ? #12161B1F : #FFFFFF1F;
+    out property <color> line: !dark ? #E1E6EB : #262D36;
+    out property <color> line-strong: !dark ? #8A949E : #5C6773;
+    out property <color> text: !dark ? #12161B : #EDF1F5;
+    out property <color> dim: !dark ? #5D6873 : #98A2AE;
+    out property <color> bad: !dark ? #C62F2F : #FF7B7B;
+    out property <color> good: !dark ? #14804A : #2FCB7A;
+    out property <color> warn: !dark ? #8F5A00 : #FFB547;
+    out property <color> select: accent.with-alpha(dark ? 16% : 14%);
+    out property <brush> brand: @linear-gradient(115deg, accent 0%, accent-2 100%);
+    out property <color> shade: #000000A0;
+
+    out property <length> f11: 11px * scale;
+    out property <length> f12: 12px * scale;
+    out property <length> f13: 13px * scale;
+    out property <length> f14: 14px * scale;
+    out property <length> f17: 17px * scale;
+    out property <length> f23: 23px * scale;
+    /// The height of a button or field.
+    out property <length> h: 34px * scale;
+    out property <length> gap: 8px;
+    out property <length> r-control: 8px;
+    out property <length> r-card: 11px;
+    out property <length> r-panel: 14px;
+    out property <duration> quick: calm ? 0ms : 130ms;
+    out property <duration> soft: calm ? 0ms : 190ms;
+}
+
+/// What the window is showing, set by the app; what the user does, told to the app.
+export global App {
+    in-out property <string> page: "home";
+    in property <bool> can-back;
+    in property <bool> can-forward;
+    in property <bool> narrow;
+    in property <bool> offline;
+    /// The app's version, for About.
+    in property <string> version;
+    /// Something the user did: a name and what it is about. Every name is known to `actions.rs`.
+    callback run(name: string, arg: string);
+}
+
+/// Hint text that follows the pointer's control after a moment.
+export global Tip {
+    in-out property <string> text;
+    in-out property <length> x;
+    in-out property <length> y;
+    in-out property <length> h;
+    in-out property <bool> on;
+}
+
+/// Keys pressed on the page while nothing on it has the focus.
+export global Hand {
+    /// A list takes the keyboard.
+    in-out property <int> grab;
+    /// A page scrolls `by` pixels, or by a share of its height up to 1.
+    in-out property <int> moves;
+    in-out property <float> by;
+}

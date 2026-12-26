@@ -1,0 +1,131 @@
+import { Theme, App } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Icon, Label, Small, Heading, Title, Press, IconBtn, Btn, Look, Scroll, Notice, Shelf } from "widgets.slint";
+import { Card, Cards, CardShelf } from "cards.slint";
+
+export struct ToolTile { action: string, arg: string, title: string, text: string, icon: image, color: color }
+export struct SiteTile { url: string, name: string, icon: image, color: color, letter: string, own: bool }
+
+export global Home {
+    /// A link that was copied, offered for download.
+    in property <string> clip;
+    in property <string> clip-site;
+    in property <[SiteTile]> sites;
+    in property <[ToolTile]> tools;
+    in property <[Card]> watching;
+    in property <[Card]> recent;
+    in property <[Card]> recommended;
+    in property <bool> show-recommended;
+    in property <[Card]> games;
+    in property <bool> first-time;
+    in-out property <length> at;
+}
+
+export component SiteMark {
+    in property <SiteTile> s;
+    in property <length> size: 44px;
+    width: size; height: size;
+    Rectangle { border-radius: root.size * 0.3; background: root.s.color.with-alpha(Theme.dark ? 20% : 13%); }
+    if root.s.icon.width > 0: Icon { source: root.s.icon; size: root.size * 0.5; tint: Theme.dark && root.s.color.to-hsv().value < 0.5 ? white : root.s.color; }
+    if root.s.icon.width == 0: Text { text: root.s.letter; color: Theme.dark ? root.s.color.brighter(30%) : root.s.color.darker(25%); font-size: root.size * 0.42; font-weight: 800; }
+}
+
+/// Tiles that share the width, all as high as the highest.
+export component Tools inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    in property <[ToolTile]> items;
+    in property <length> cell: 230px;
+    private property <int> cols: max(1, floor((root.width + 12px) / (cell + 12px)));
+    private property <length> cw: (root.width - (cols - 1) * 12px) / cols;
+    private property <length> rh: 74px * Theme.scale + 4px;
+    preferred-height: ceil(items.length / cols) * (rh + 12px) - 12px;
+    height: self.preferred-height;
+    for t[i] in items: Rectangle {
+        x: mod(i, root.cols) * (root.cw + 12px);
+        y: floor(i / root.cols) * (root.rh + 12px);
+        width: root.cw; height: root.rh;
+        border-radius: Theme.r-card;
+        background: Theme.card;
+        border-width: 1px;
+        border-color: Theme.line;
+        HorizontalLayout {
+            padding: 13px;
+            spacing: 12px;
+            VerticalLayout { alignment: center; Rectangle { width: 40px; height: 40px; border-radius: 10px; background: t.color.with-alpha(Theme.dark ? 18% : 13%); Icon { source: t.icon; tint: Theme.dark ? t.color : t.color.darker(20%); size: 21px; } } }
+            VerticalLayout { alignment: center; spacing: 2px; Label { text: t.title; font-weight: 700; } Small { text: t.text; wrap: word-wrap; max-lines: 2; } }
+        }
+        Press { name: t.title + ". " + t.text; radius: Theme.r-card; clicked => { App.run(t.action, t.arg); } }
+    }
+}
+
+export component HomePage inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    private property <length> side: root.width < 640px ? 14px : 26px;
+    Scroll {
+        keys: true;
+        content: v.preferred-height;
+        at <=> Home.at;
+        v := VerticalLayout {
+            y: 0;
+            alignment: start;
+            padding-top: 22px;
+            padding-bottom: 30px;
+            spacing: 22px;
+            HorizontalLayout {
+                padding-left: root.side; padding-right: root.side;
+                if Home.clip != "": Rectangle {
+                    height: 64px * Theme.scale;
+                    border-radius: Theme.r-panel;
+                    background: Theme.select;
+                    border-width: 1px;
+                    border-color: Theme.accent.with-alpha(40%);
+                    HorizontalLayout {
+                        padding: 12px; padding-left: 16px; spacing: 12px;
+                        VerticalLayout { alignment: center; Icon { source: Icons.content-paste; tint: Theme.accent-text; } }
+                        VerticalLayout { alignment: center; spacing: 1px; horizontal-stretch: 1; Label { text: @tr("Copied link from {}", Home.clip-site); font-weight: 700; } Small { text: Home.clip; } }
+                        VerticalLayout { alignment: center; Btn { text: root.width < 480px ? "" : @tr("Open"); tip: @tr("Open this link"); icon: Icons.play; clicked => { App.run("submit", Home.clip); } } }
+                        VerticalLayout { alignment: center; Btn { text: root.width < 480px ? "" : @tr("Download"); tip: @tr("Download this link"); icon: Icons.download; look: primary; clicked => { App.run("sheet", Home.clip); } } }
+                        VerticalLayout { alignment: center; IconBtn { icon: Icons.close; name: @tr("Not now"); clicked => { App.run("clip-dismiss", ""); } } }
+                    }
+                }
+                if Home.clip == "": VerticalLayout {
+                    spacing: 4px;
+                    Title { text: @tr("What do you want to watch or save?"); wrap: word-wrap; }
+                    Label { text: @tr("Search above, or paste a video's link from YouTube, TikTok, Instagram, Facebook and 1800 more sites."); color: Theme.dim; font-size: Theme.f13; wrap: word-wrap; }
+                }
+            }
+            Rectangle {
+                property <length> cell: 92px * Theme.scale;
+                height: 88px * Theme.scale;
+                Shelf {
+                    y: 0; height: parent.height;
+                    content: Home.sites.length * (cell + 4px) + 2 * root.side - 16px;
+                    Rectangle {
+                        for s[i] in Home.sites: Rectangle {
+                            x: root.side - 14px + i * (cell + 4px); y: 0;
+                            width: cell; height: parent.height;
+                            VerticalLayout { alignment: center; spacing: 7px; HorizontalLayout { alignment: center; SiteMark { s: s; } } Small { text: s.name; horizontal-alignment: center; color: Theme.text; } }
+                            Press { name: s.name; radius: Theme.r-card; clicked => { App.run("site", s.url); } }
+                        }
+                    }
+                }
+            }
+            if Home.watching.length > 0: CardShelf { title: @tr("Continue watching"); list: "watching"; brief: true; cards: Home.watching; side: root.side; more: true; see-all => { App.run("go", "history"); } }
+            if Home.show-recommended && Home.recommended.length > 0: CardShelf { title: @tr("Recommended for you"); list: "recommended"; cards: Home.recommended; side: root.side; more: true; see-all => { App.run("go", "youtube"); } }
+            if Home.recent.length > 0: CardShelf { title: @tr("Recently downloaded"); list: "recent"; brief: true; cards: Home.recent; side: root.side; more: true; see-all => { App.run("go", "downloads"); } }
+            VerticalLayout {
+                padding-left: root.side; padding-right: root.side;
+                spacing: 12px;
+                Heading { text: @tr("Do more with QuickTube"); }
+                Tools { items: Home.tools; }
+            }
+            if Home.games.length > 0: CardShelf { title: @tr("Our games"); list: "games"; look: "squares"; cards: Home.games; side: root.side; more: true; see-all => { App.run("go", "games"); } }
+        }
+    }
+}

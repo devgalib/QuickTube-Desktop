@@ -1,0 +1,381 @@
+import { Theme, App, Tip } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Icon, Label, Small, Heading, Press, IconBtn, Btn, Slider, Spinner, Look, Bar } from "widgets.slint";
+import { Popup } from "popups.slint";
+import { Card, Cards } from "cards.slint";
+
+export struct Mark { at: float, end: float, title: string }
+
+export global Player {
+    in property <image> frame;
+    in property <image> cover;
+    in property <string> title;
+    in property <string> by;
+    in property <string> window-title;
+    /// Something is loaded: the bar at the bottom shows, unless its page does.
+    in property <bool> active;
+    in property <bool> bar;
+    in property <bool> video;
+    in property <bool> music;
+    in property <bool> playing;
+    in property <bool> buffering;
+    in property <bool> ended;
+    in property <bool> live;
+    in property <string> error;
+    in property <string> error-button;
+    in property <float> position;
+    in property <float> buffered;
+    in property <string> time;
+    in property <string> length;
+    in property <[Mark]> chapters;
+    in property <[Mark]> skips;
+    in property <string> chapter;
+    in property <float> volume: 1;
+    in property <bool> muted;
+    in property <bool> has-previous;
+    in property <bool> has-next;
+    in property <string> quality;
+    in property <string> speed;
+    in property <bool> captions;
+    in property <bool> has-captions;
+    in property <string> caption;
+    in property <float> cap-size: 1;
+    in property <color> cap-color: white;
+    in property <bool> cap-bold;
+    in property <bool> cap-outline;
+    in property <color> cap-box;
+    in property <bool> cap-fades;
+    out property <brush> cap-back: cap-fades ? @linear-gradient(180deg, transparent 0%, cap-box 100%) : cap-box;
+    in property <float> cap-place: 1;
+    in property <string> queue;
+    in property <int> countdown;
+    in property <string> next-title;
+    in property <string> note;
+    in property <bool> shuffle;
+    in property <string> repeat;
+    in property <bool> rate-held;
+    in-out property <bool> full;
+    in-out property <bool> mini;
+    in-out property <bool> theatre;
+    in property <image> preview;
+    in property <string> preview-time;
+    in property <string> preview-chapter;
+    /// Files beside the playing one.
+    in property <[Card]> beside;
+    in-out property <bool> strip;
+    /// Pinned open while a menu is.
+    in-out property <bool> awake: true;
+    callback run(string);
+    callback seek(float, bool);
+    callback hover(float);
+    callback set-volume(float);
+    callback wheel(float);
+    callback view(float, float);
+    callback menu(string, length, length);
+    callback pan(float, float, bool);
+}
+
+/// The picture, wherever it is shown.
+export component Screen inherits Rectangle {
+    in property <bool> plain;
+    Rectangle { background: black; }
+    Image { width: 100%; height: 100%; source: Player.frame; image-fit: fill; visible: Player.video; }
+    if !Player.video: Image { width: 100%; height: 100%; source: Player.cover; image-fit: contain; opacity: Player.active && !Player.buffering ? 1 : 0.6; }
+    init => { root.tell(); }
+    changed width => { root.tell(); }
+    changed height => { root.tell(); }
+    function tell() { Player.view(self.width / 1phx, self.height / 1phx); }
+}
+
+component Caption inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    in property <length> lift;
+    if Player.caption != "": Rectangle {
+        property <length> size: max(13px, min(root.width / 38, root.height / 17)) * Player.cap-size;
+        width: min(root.width * 0.92, t.preferred-width + size * 0.9);
+        height: t.preferred-height + size * 0.35;
+        y: (root.height - root.lift - self.height - 14px) * Player.cap-place + 7px;
+        border-radius: size * 0.22;
+        background: Player.cap-back;
+        animate y { duration: Theme.soft; easing: ease-out; }
+        t := Text {
+            width: min(self.preferred-width, root.width * 0.92 - parent.size);
+            text: Player.caption;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+            color: Player.cap-color;
+            font-size: parent.size;
+            font-weight: Player.cap-bold ? 800 : 600;
+            stroke: black;
+            stroke-width: Player.cap-outline ? parent.size / 9 : 0px;
+        }
+    }
+}
+
+component Ctl inherits IconBtn {
+    tint: self.on ? Theme.accent : white;
+    size: 38px;
+    icon-size: 23px;
+}
+component TextCtl {
+    in property <string> text;
+    in property <string> name;
+    callback clicked();
+    width: t.preferred-width + 18px;
+    height: 38px;
+    t := Text { text: root.text; color: white; font-size: 13px; font-weight: 700; }
+    Press { name: root.name; tip: root.name; clicked => { root.clicked(); } }
+}
+
+/// Where it is in the video, with chapters, skipped parts, what is loaded, and a picture of the pointed moment.
+export component Timeline inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    in property <bool> dark: true;
+    in property <length> edge;
+    property <float> aim: clamp(ta.mouse-x / root.width, 0, 1);
+    height: 20px;
+    accessible-role: slider;
+    accessible-label: @tr("Position");
+    accessible-value: Player.time;
+    accessible-action-increment => { Player.run("forward"); }
+    accessible-action-decrement => { Player.run("back"); }
+    track := Rectangle {
+        height: ta.has-hover || ta.pressed ? 6px : 4px;
+        border-radius: self.height / 2;
+        clip: true;
+        background: root.dark ? #FFFFFF40 : Theme.line;
+        animate height { duration: Theme.quick; }
+        Rectangle { x: 0; width: parent.width * clamp(Player.buffered, 0, 1); background: root.dark ? #FFFFFF50 : Theme.dim.with-alpha(45%); }
+        for s in Player.skips: Rectangle { x: parent.width * s.at; width: max(2px, parent.width * (s.end - s.at)); background: #FFC83D; }
+        Rectangle { x: 0; width: parent.width * clamp(ta.pressed ? root.aim : Player.position, 0, 1); background: Theme.accent; }
+        for c in Player.chapters: Rectangle { visible: c.at > 0; x: parent.width * c.at - 1px; width: 2px; background: root.dark ? #000000B0 : Theme.bg; }
+    }
+    Rectangle {
+        width: 14px; height: 14px; border-radius: 7px;
+        x: clamp(ta.pressed ? root.aim : Player.position, 0, 1) * root.width - 7px;
+        background: Theme.accent;
+        opacity: ta.has-hover || ta.pressed ? 1 : 0;
+        animate opacity { duration: Theme.quick; }
+    }
+    if ta.has-hover || ta.pressed: pv := Rectangle {
+        property <bool> pic: Player.preview.width > 0;
+        width: max(pt.preferred-width + 16px, pic ? 170px : 0px);
+        height: (pic ? 96px : 0px) + pt.preferred-height + 10px;
+        x: clamp(ta.mouse-x - self.width / 2, -root.edge, root.width - self.width + root.edge);
+        y: -self.height - 8px;
+        border-radius: 8px;
+        background: #101419F0;
+        clip: true;
+        if pv.pic: Image { y: 0; width: 100%; height: 96px; source: Player.preview; image-fit: cover; }
+        pt := Text { y: parent.height - self.height - 5px; text: (Player.preview-chapter == "" ? "" : Player.preview-chapter + "  ") + Player.preview-time; color: white; font-size: 12px; font-weight: 700; overflow: elide; width: min(self.preferred-width, 240px); }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        enabled: !Player.live;
+        moved => { Player.hover(root.aim); if (self.pressed) { Player.seek(root.aim, false); } }
+        changed mouse-x => { if (self.has-hover) { Player.hover(root.aim); } }
+        pointer-event(e) => {
+            if (e.button == PointerEventButton.left && e.kind == PointerEventKind.down) { Player.seek(root.aim, false); }
+            if (e.button == PointerEventButton.left && e.kind == PointerEventKind.up) { Player.seek(root.aim, true); }
+        }
+    }
+}
+
+component HoldTimer {
+    in-out property <bool> running;
+    in-out property <bool> held;
+    in-out property <bool> click;
+    in-out property <bool> skip;
+    Timer { interval: 450ms; running: root.running && Player.playing; triggered => { root.running = false; root.held = true; root.skip = true; Player.run("hold"); } }
+    changed held => { if (!held) { skip-reset.running = true; } }
+    skip-reset := Timer { interval: 260ms; running: false; triggered => { self.running = false; root.skip = false; } }
+}
+component Strip inherits Rectangle {
+    height: 92px;
+    Flickable {
+        content-width: Player.beside.length * 142px + 20px;
+        for c[i] in Player.beside: Rectangle {
+            x: 14px + i * 142px; y: 2px; width: 134px; height: 86px;
+            border-radius: 8px; background: c.now ? Theme.accent : #000000C0; clip: true;
+            Image { x: 2px; y: 2px; width: 130px; height: 62px; source: c.picture; image-fit: cover; }
+            Text { x: 6px; y: 67px; width: 122px; text: c.title; color: c.now ? Theme.on-accent : white; font-size: 11px; font-weight: 600; overflow: elide; }
+            Press { name: c.title; radius: 8px; clicked => { Cards.open("beside", i); } }
+        }
+    }
+}
+
+/// The picture with its controls on top.
+export component PlayerView inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    in property <bool> tight: root.width < 560px;
+    property <bool> shown: Player.awake || !Player.playing || Popup.open || bottom.busy;
+    property <length> last-x;
+    Screen { }
+    ta := TouchArea {
+        mouse-cursor: root.shown || !Player.full ? default : none;
+        double-clicked => { Player.run("full"); }
+        moved => { root.wake(); if (self.pressed) { Player.pan((self.mouse-x - self.pressed-x) / root.width, (self.mouse-y - self.pressed-y) / root.height, false); } }
+        changed mouse-x => { root.wake(); }
+        clicked => { if (abs(self.mouse-x - self.pressed-x) < 5px) { hold.click = true; } }
+        pointer-event(e) => {
+            if (e.button == PointerEventButton.left && e.kind == PointerEventKind.down) { hold.running = true; hold.held = false; Player.pan(0, 0, true); }
+            if (e.button == PointerEventButton.left && e.kind == PointerEventKind.up) { hold.running = false; if (hold.held) { hold.held = false; Player.run("release"); } }
+            if (e.button == PointerEventButton.right && e.kind == PointerEventKind.down) { Player.menu("more", self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
+        }
+        scroll-event(e) => { Player.wheel(e.delta-y / 1px); root.wake(); accept }
+    }
+    hold := HoldTimer { }
+    // One click waits a moment, so a double click doesn't pause.
+    Timer { interval: 190ms; running: hold.click; triggered => { hold.click = false; if (!hold.skip) { Player.run("toggle"); } } }
+    sleep := Timer { interval: 2800ms; running: Player.awake && Player.playing; triggered => { Player.awake = false; Tip.on = false; } }
+    function wake() { if (!Player.awake || last-x != ta.mouse-x) { Player.awake = true; sleep.restart(); last-x = ta.mouse-x; } }
+    Caption { height: root.height; lift: root.shown ? 78px : 0px; }
+    if Player.buffering && Player.error == "": Spinner { size: 46px; }
+    if !Player.playing && !Player.buffering && Player.error == "" && Player.countdown == 0 && Player.active: Rectangle {
+        width: 68px; height: 68px; border-radius: 34px; background: #000000A0;
+        Icon { source: Player.ended ? Icons.replay : Icons.play; tint: white; size: 38px; }
+    }
+    if Player.rate-held: Rectangle { y: 16px; width: 74px; height: 30px; border-radius: 15px; background: #000000B0; HorizontalLayout { alignment: center; spacing: 4px; Text { text: Player.speed; color: white; font-weight: 700; vertical-alignment: center; } VerticalLayout { alignment: center; Icon { source: Icons.fast-forward; tint: white; size: 17px; } } } }
+    if Player.note != "" && !Player.rate-held: Rectangle { y: 16px; width: nt.preferred-width + 28px; height: 32px; border-radius: 16px; background: #000000B8; nt := Text { text: Player.note; color: white; font-size: 13px; font-weight: 700; } }
+    if Player.error != "": Rectangle {
+        background: #0B0E12E8;
+        VerticalLayout {
+            alignment: center; spacing: 12px; padding: 20px;
+            HorizontalLayout { alignment: center; Icon { source: Icons.error; tint: #98A2AE; size: 34px; } }
+            Text { text: Player.error; color: white; font-size: 14px; font-weight: 600; wrap: word-wrap; horizontal-alignment: center; }
+            HorizontalLayout { alignment: center; spacing: 8px; Btn { text: Player.error-button; look: primary; clicked => { Player.run("error"); } } }
+        }
+    }
+    if Player.countdown > 0: Rectangle {
+        background: #0B0E12D8;
+        VerticalLayout {
+            alignment: center; spacing: 10px; padding: 20px;
+            Text { text: @tr("Next video in {}", Player.countdown); color: #C4CCD4; font-size: 13px; horizontal-alignment: center; }
+            Text { text: Player.next-title; color: white; font-size: 16px; font-weight: 700; horizontal-alignment: center; wrap: word-wrap; overflow: elide; max-lines: 2; }
+            HorizontalLayout { alignment: center; spacing: 8px; Btn { text: @tr("Play now"); look: primary; clicked => { Player.run("next"); } } Btn { text: @tr("Cancel"); clicked => { Player.run("stay"); } } }
+        }
+    }
+    top := Rectangle {
+        y: 0; height: 76px;
+        visible: Player.full || Player.mini;
+        opacity: root.shown ? 1 : 0;
+        animate opacity { duration: Theme.soft; }
+        background: @linear-gradient(180deg, #000000B0 0%, #00000000 100%);
+        HorizontalLayout {
+            y: 0; height: 54px;
+            padding-left: 12px; padding-right: 12px; spacing: 8px;
+            VerticalLayout { alignment: center; Ctl { icon: Player.mini ? Icons.fullscreen : Icons.arrow-back; name: Player.mini ? @tr("Back to the big window") : @tr("Leave full screen"); keys: "Esc"; clicked => { Player.run(Player.mini ? "mini" : "full"); } } }
+            Text { text: Player.title; color: white; font-size: 15px; font-weight: 700; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+        }
+    }
+    bottom := Rectangle {
+        property <bool> busy: tl-hover.has-hover;
+        y: root.height - self.height;
+        height: 92px;
+        opacity: root.shown ? 1 : 0;
+        visible: Player.active && Player.error == "";
+        animate opacity { duration: Theme.soft; }
+        background: @linear-gradient(0deg, #000000C8 0%, #00000000 100%);
+        tl-hover := TouchArea { y: 34px; height: parent.height - 34px; mouse-cursor: default; }
+        Timeline { x: 14px; y: 30px; width: parent.width - 28px; edge: 6px; }
+        HorizontalLayout {
+            y: 50px; height: 38px;
+            padding-left: 8px; padding-right: 8px;
+            spacing: 2px;
+            if Player.has-previous && !root.tight: Ctl { icon: Icons.skip-previous; name: @tr("Previous"); keys: "Shift+P"; clicked => { Player.run("previous"); } }
+            Ctl { icon: Player.ended ? Icons.replay : Player.playing ? Icons.pause : Icons.play; name: Player.playing ? @tr("Pause") : @tr("Play"); keys: "K"; clicked => { Player.run("toggle"); } }
+            if Player.has-next: Ctl { icon: Icons.skip-next; name: @tr("Next"); keys: "Shift+N"; clicked => { Player.run("next"); } }
+            if !root.tight: Ctl { icon: Player.muted || Player.volume == 0 ? Icons.volume-off : Icons.volume-up; name: Player.muted ? @tr("Sound on") : @tr("Mute"); keys: "M"; clicked => { Player.run("mute"); } }
+            if !root.tight: VerticalLayout { alignment: center; Slider { width: 76px; name: @tr("Volume"); value: Player.muted ? 0 : Player.volume / 1.5; back: #FFFFFF40; fill: Player.volume > 1.001 ? #FFB547 : white; moved(v) => { Player.set-volume(v * 1.5); } } }
+            if !root.tight: Rectangle { width: 6px; }
+            if Player.live: HorizontalLayout { spacing: 6px; padding-left: 6px; VerticalLayout { alignment: center; Rectangle { width: 8px; height: 8px; border-radius: 4px; background: #FF2A3D; } } Text { text: @tr("LIVE"); color: white; font-size: 12px; font-weight: 800; vertical-alignment: center; } }
+            if !Player.live: Text { text: Player.time + " / " + Player.length; color: white; font-size: 12.5px; font-weight: 600; vertical-alignment: center; }
+            if Player.chapter != "" && root.width > 760px: Text { text: "  •  " + Player.chapter; color: #D5DBE1; font-size: 12.5px; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; max-width: 240px; }
+            Rectangle { horizontal-stretch: 1; min-width: 0; }
+            if Player.beside.length > 1 && !root.tight: Ctl { icon: Icons.video-library; name: @tr("Videos in this folder"); on: Player.strip; clicked => { Player.strip = !Player.strip; } }
+            if Player.has-captions: Ctl { icon: Icons.closed-caption; name: @tr("Captions"); keys: "C"; on: Player.captions; clicked => { Player.menu("captions", self.absolute-position.x, self.absolute-position.y); } }
+            if !root.tight: sp := TextCtl { text: Player.speed; name: @tr("Speed"); clicked => { Player.menu("speed", sp.absolute-position.x, sp.absolute-position.y); } }
+            if Player.quality != "": qu := TextCtl { text: Player.quality; name: @tr("Quality"); clicked => { Player.menu("quality", qu.absolute-position.x, qu.absolute-position.y); } }
+            st := Ctl { icon: Icons.settings; name: @tr("More options"); clicked => { Player.menu("more", st.absolute-position.x, st.absolute-position.y); } }
+            if !root.tight && !Player.mini: Ctl { icon: Icons.picture-in-picture; name: @tr("Small window"); clicked => { Player.run("mini"); } }
+            if !Player.full && !Player.mini && root.width > 700px: Ctl { icon: Icons.theatre; name: @tr("Wide view"); on: Player.theatre; keys: "T"; clicked => { Player.run("theatre"); } }
+            Ctl { icon: Player.full ? Icons.fullscreen-exit : Icons.fullscreen; name: Player.full ? @tr("Leave full screen") : @tr("Full screen"); keys: "F"; clicked => { Player.run("full"); } }
+        }
+    }
+    if Player.strip && Player.beside.length > 1 && root.shown: Strip { y: root.height - 92px - self.height; }
+}
+/// Covers the window: full screen, or the small window that stays on top.
+export component PlayerFull inherits Rectangle {
+    Rectangle { background: black; }
+    PlayerView { }
+}
+
+/// What is playing, at the bottom of every page.
+export component NowBar inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    property <bool> small: root.width < 640px;
+    property <bool> wide: root.width > 900px;
+    height: 68px * Theme.scale;
+    Rectangle { background: Theme.side; }
+    Rectangle { y: 0; height: 1px; background: Theme.line; }
+    if small: Bar { y: 0; height: 2px; value: Player.position; }
+    HorizontalLayout {
+        padding-left: 10px; padding-right: 12px; padding-top: 7px; padding-bottom: 7px;
+        spacing: 12px;
+        Rectangle {
+            width: Player.music ? self.height : self.height * 16 / 9;
+            border-radius: 8px;
+            clip: true;
+            background: black;
+            if Player.video: Screen { }
+            if !Player.video: Image { width: 100%; height: 100%; source: Player.cover; image-fit: cover; }
+            Press { name: @tr("Open the player"); tip: @tr("Open the player"); clicked => { Player.run("open"); } }
+        }
+        VerticalLayout {
+            alignment: center; spacing: 1px;
+            horizontal-stretch: 1;
+            max-width: root.wide ? 240px * Theme.scale : 10000px;
+            preferred-width: 200px;
+            Label { text: Player.title; font-size: Theme.f13; font-weight: 700; }
+            Small { text: Player.error != "" ? Player.error : Player.by; color: Player.error != "" ? Theme.bad : Theme.dim; }
+        }
+        VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: 2px;
+                if root.wide && Player.music: IconBtn { icon: Icons.shuffle; name: @tr("Shuffle"); on: Player.shuffle; clicked => { Player.run("shuffle"); } }
+                if !root.small: IconBtn { icon: Icons.skip-previous; name: @tr("Previous"); keys: "Shift+P"; enabled: Player.has-previous; clicked => { Player.run("previous"); } }
+                IconBtn { icon: Player.playing ? Icons.pause : Icons.play; back: Theme.accent; tint: Theme.on-accent; name: Player.playing ? @tr("Pause") : @tr("Play"); keys: "Space"; clicked => { Player.run("toggle"); } }
+                IconBtn { icon: Icons.skip-next; name: @tr("Next"); keys: "Shift+N"; enabled: Player.has-next; clicked => { Player.run("next"); } }
+                if root.wide && Player.music: IconBtn { icon: Player.repeat == "one" ? Icons.repeat-one : Icons.repeat; name: @tr("Repeat"); on: Player.repeat != ""; clicked => { Player.run("repeat"); } }
+            }
+        }
+        if !root.small: HorizontalLayout {
+            horizontal-stretch: 2;
+            spacing: 10px;
+            Small { text: Player.time; width: 48px * Theme.scale; horizontal-alignment: right; }
+            VerticalLayout { alignment: center; horizontal-stretch: 1; Timeline { dark: false; min-width: 80px; } }
+            Small { text: Player.live ? @tr("LIVE") : Player.length; width: 48px * Theme.scale; }
+        }
+        if root.wide: VerticalLayout { alignment: center; HorizontalLayout { spacing: 2px;
+            IconBtn { icon: Player.muted || Player.volume == 0 ? Icons.volume-off : Icons.volume-up; name: @tr("Mute"); keys: "M"; clicked => { Player.run("mute"); } }
+            VerticalLayout { alignment: center; Slider { width: 84px; name: @tr("Volume"); value: Player.muted ? 0 : Player.volume / 1.5; fill: Player.volume > 1.001 ? Theme.warn : Theme.accent; moved(v) => { Player.set-volume(v * 1.5); } } }
+        } }
+        VerticalLayout { alignment: center; HorizontalLayout { spacing: 2px;
+            if !root.small: mb := IconBtn { icon: Icons.more-vert; name: @tr("More"); clicked => { Player.menu("more", mb.absolute-position.x, mb.absolute-position.y); } }
+            IconBtn { icon: Icons.close; name: @tr("Stop and close"); clicked => { Player.run("stop"); } }
+        } }
+    }
+}

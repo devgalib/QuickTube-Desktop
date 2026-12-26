@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=QuickTube Desktop
+GenericName=Video player and downloader
+GenericName[bn]=ভিডিও প্লেয়ার ও ডাউনলোডার
+Comment=Watch, listen and download
+Comment[bn]=দেখুন, শুনুন ও ডাউনলোড করুন
+Exec=quicktube-desktop %u
+Icon=quicktube-desktop
+Terminal=false
+StartupNotify=true
+StartupWMClass=quicktube-desktop
+Categories=AudioVideo;Video;Player;
+Keywords=video;music;download;youtube;player;
+MimeType=x-scheme-handler/quicktube;

@@ -1,0 +1,18 @@
+[package]
+name = "qt-feed"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+[lints]
+workspace = true
+[dependencies]
+qt-model.workspace = true
+qt-common.workspace = true
+qt-net.workspace = true
+qt-youtube.workspace = true
+qt-store.workspace = true
+regex.workspace = true
+log.workspace = true
+tokio.workspace = true
+futures-util.workspace = true

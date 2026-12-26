@@ -1,0 +1,272 @@
+import { Theme, App, Tip, Hand } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Icon, Label, Small, Heading, Title, Press, IconBtn, Btn, Field, Look, Scroll, Bar, Notice, Spinner } from "widgets.slint";
+import { Card, Cards, ShelfData } from "cards.slint";
+import { List, ListPage } from "list-page.slint";
+import { Home, HomePage } from "home.slint";
+import { Popup, Toast, Ask, MenuLayer, TipLayer, ToastLayer, AskLayer } from "popups.slint";
+import { Player, NowBar, PlayerFull } from "player.slint";
+import { Watch, VideoPage } from "video.slint";
+import { Dl, DownloadsPage, DownloadsPanel } from "downloads.slint";
+import { Sheet, SheetLayer } from "sheet.slint";
+import { Setup, SettingsPage, WelcomePage } from "settings.slint";
+import { Plain, PlainPage } from "plain.slint";
+import { Song, MusicPage } from "music.slint";
+export { Theme, App, Cards, List, Home, Popup, Toast, Ask, Player, Watch, Dl, Sheet, Setup, Plain, Song, Icons, Tip }
+
+export struct Suggestion { text: string, old: bool }
+export global Search {
+    in-out property <string> text;
+    in property <[Suggestion]> list;
+    in property <bool> open;
+    in-out property <int> at: -1;
+    /// Counts up when the field should take the keyboard.
+    in-out property <int> wanted;
+    callback edited(string);
+    callback submit(string);
+    callback remove(string);
+    callback focus(bool);
+}
+
+component NavItem inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    in property <image> icon;
+    in property <image> icon-on: icon;
+    in property <string> text;
+    in property <string> go;
+    in property <bool> tight;
+    in property <bool> on: App.page == go;
+    in property <string> keys;
+    callback done();
+    height: 38px * Theme.scale;
+    Rectangle { border-radius: Theme.r-control; background: root.on ? Theme.select : transparent; }
+    Press { name: root.text; tip: root.tight ? root.text : root.keys; checkable: false; clicked => { App.run("go", root.go); root.done(); } }
+    HorizontalLayout {
+        padding-left: root.tight ? (root.width - 20px * Theme.scale) / 2 : 12px;
+        spacing: 13px;
+        VerticalLayout { alignment: center; Icon { source: root.on ? root.icon-on : root.icon; tint: root.on ? Theme.accent-text : Theme.dim; } }
+        if !root.tight: Label { text: root.text; font-size: Theme.f13; font-weight: root.on ? 700 : 500; color: root.on ? Theme.accent-text : Theme.text; horizontal-stretch: 1; }
+    }
+}
+
+component Sidebar {
+    in property <bool> tight;
+    callback done();
+    width: tight ? 60px * Theme.scale : 208px * Theme.scale;
+    Rectangle { background: Theme.side; }
+    Scroll {
+        content: v.preferred-height;
+        bar: false;
+        v := VerticalLayout {
+            y: 0;
+            alignment: start;
+            padding: 10px;
+            spacing: 2px;
+            NavItem { tight: root.tight; icon: Icons.home; icon-on: Icons.home-filled; text: @tr("Home"); go: "home"; done => { root.done(); } }
+            NavItem { tight: root.tight; icon: Icons.brand-you-tube; text: "YouTube"; go: "youtube"; done => { root.done(); } }
+            NavItem { tight: root.tight; icon: Icons.music-note; text: @tr("Music"); go: "music"; done => { root.done(); } }
+            NavItem { tight: root.tight; icon: Icons.subscriptions; text: @tr("Subscriptions"); go: "subscriptions"; done => { root.done(); } }
+            Rectangle { height: 17px; Rectangle { height: 1px; background: Theme.line; } }
+            NavItem { tight: root.tight; icon: Icons.download-done; text: @tr("Downloads"); go: "downloads"; keys: "Ctrl+J"; done => { root.done(); } }
+            NavItem { tight: root.tight; icon: Icons.playlist-play; text: @tr("Playlists"); go: "playlists"; done => { root.done(); } }
+            NavItem { tight: root.tight; icon: Icons.schedule; text: @tr("Watch later"); go: "later"; done => { root.done(); } }
+            NavItem { tight: root.tight; icon: Icons.history; text: @tr("History"); go: "history"; done => { root.done(); } }
+            Rectangle { height: 17px; Rectangle { height: 1px; background: Theme.line; } }
+            NavItem { tight: root.tight; icon: Icons.apps; text: @tr("Tools"); go: "tools"; done => { root.done(); } }
+        }
+    }
+    Rectangle { x: parent.width - 1px; width: 1px; background: Theme.line; }
+}
+
+component TopBar inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    in property <bool> menu;
+    in property <bool> small: root.width < 640px;
+    callback menu-clicked();
+    property <int> wanted: Search.wanted;
+    changed wanted => { f.take-focus(); f.select-all(); }
+    height: 54px * Theme.scale;
+    Rectangle { background: Theme.side; }
+    Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: root.small ? 4px : 8px;
+        VerticalLayout { alignment: center; IconBtn { icon: Icons.sort; name: root.menu ? @tr("Menu") : @tr("Show or hide names"); clicked => { root.menu-clicked(); } } }
+        if !root.small: VerticalLayout { alignment: center; HorizontalLayout { spacing: 9px; Image { width: 26px; height: 26px; source: @image-url("../../../assets/icons/quicktube-64.png"); } Text { text: "QuickTube"; vertical-alignment: center; font-size: Theme.f17; font-weight: 800; color: Theme.text; } Rectangle { width: root.width < 1008px ? 0px : 24px * Theme.scale; } } }
+        VerticalLayout { alignment: center; IconBtn { icon: Icons.arrow-back; name: @tr("Back"); keys: "Alt+←"; enabled: App.can-back; clicked => { App.run("back", ""); } } }
+        if !root.small: VerticalLayout { alignment: center; IconBtn { icon: Icons.arrow-forward; name: @tr("Forward"); keys: "Alt+→"; enabled: App.can-forward; clicked => { App.run("forward", ""); } } }
+        Rectangle {
+            horizontal-stretch: 1;
+            f := Field {
+                y: (parent.height - self.height) / 2;
+                x: max(0px, (parent.width - self.width) / 2);
+                width: min(parent.width, 640px * Theme.scale);
+                h: 38px * Theme.scale;
+                radius: 19px * Theme.scale;
+                icon: Icons.search;
+                hint: root.small ? @tr("Search or paste a link") : @tr("Search, or paste a link…");
+                name: @tr("Search, or paste a link");
+                keys: root.small ? "" : "Ctrl+L";
+                clearable: true;
+                text <=> Search.text;
+                edited(t) => { Search.at = -1; Search.edited(t); }
+                accepted(t) => { Search.submit(Search.at >= 0 ? Search.list[Search.at].text : t); }
+                changed focused => { Search.focus(self.focused); }
+                key(k) => {
+                    if (k == "down" && Search.list.length > 0) { Search.at = mod(Search.at + 1, Search.list.length); return true; }
+                    if (k == "up" && Search.list.length > 0) { Search.at = mod(max(Search.at, 0) - 1 + Search.list.length, Search.list.length); return true; }
+                    if (k == "esc") { App.run("leave-search", ""); return true; }
+                    false
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: dlb.preferred-width; height: Theme.h;
+                Rectangle { border-radius: Theme.r-control; background: Dl.panel ? Theme.select : transparent; }
+                dlb := HorizontalLayout {
+                    padding-left: 8px; padding-right: 8px; spacing: 6px;
+                    VerticalLayout { alignment: center; Icon { source: Dl.running > 0 ? Icons.downloading : Icons.download; tint: Dl.running > 0 || Dl.panel ? Theme.accent-text : Theme.text; } }
+                    if Dl.running > 0: Label { text: Dl.running; font-size: Theme.f13; font-weight: 700; color: Theme.accent-text; }
+                }
+                if Dl.running > 0: Bar { x: 6px; y: parent.height - 5px; width: parent.width - 12px; height: 3px; value: Dl.total; }
+                Press { name: Dl.running > 0 ? @tr("Downloads, {} running", Dl.running) : @tr("Downloads"); tip: @tr("Downloads") + "   Ctrl+J"; clicked => { App.run("panel", ""); } }
+            }
+        }
+        VerticalLayout { alignment: center; IconBtn { icon: Icons.settings; name: @tr("Settings"); keys: "Ctrl+,"; on: App.page == "settings"; clicked => { App.run("go", "settings"); } } }
+    }
+}
+
+component SuggestionList inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    in property <length> rh: 38px * Theme.scale;
+    height: Search.list.length * rh + 12px;
+    Rectangle { border-radius: Theme.r-panel; background: Theme.raised; border-width: 1px; border-color: Theme.line; drop-shadow-blur: 28px; drop-shadow-offset-y: 8px; drop-shadow-color: #00000066; }
+    for s[i] in Search.list: Rectangle {
+        x: 6px; y: 6px + i * root.rh; width: root.width - 12px; height: root.rh;
+        accessible-role: list-item;
+        accessible-label: s.text;
+        Rectangle { border-radius: Theme.r-control; background: Search.at == i || ta.has-hover ? Theme.hover : transparent; }
+        ta := TouchArea { mouse-cursor: pointer; clicked => { Search.submit(s.text); } }
+        HorizontalLayout {
+            padding-left: 10px; padding-right: 4px; spacing: 12px;
+            VerticalLayout { alignment: center; Icon { source: s.old ? Icons.history : Icons.search; tint: Theme.dim; size: 18px * Theme.scale; } }
+            Label { text: s.text; font-size: Theme.f13; horizontal-stretch: 1; }
+            if s.old: VerticalLayout { alignment: center; IconBtn { size: 30px * Theme.scale; icon-size: 16px * Theme.scale; icon: Icons.close; name: @tr("Remove from search history"); clicked => { Search.remove(s.text); } } }
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: Player.window-title == "" ? "QuickTube Desktop" : Player.window-title + " · QuickTube Desktop";
+    icon: @image-url("../../../assets/icons/quicktube.png");
+    background: Player.full ? black : Theme.bg;
+    default-font-family: "Plus Jakarta Sans";
+    default-font-size: 14px;
+    default-font-weight: 500;
+    min-width: Player.mini ? 240px : 360px;
+    min-height: Player.mini ? 135px : 560px;
+    preferred-width: 1280px;
+    preferred-height: 820px;
+
+    in-out property <bool> collapsed;
+    in-out property <bool> drawer;
+    /// The size class: 0 menu, 1 icons, 2 names.
+    private property <int> size: root.width < 640px ? 0 : root.width < 1008px ? 1 : 2;
+    out property <bool> small: size == 0;
+    callback key(string, bool, bool, bool, bool) -> bool;
+    callback dropped(DropEvent) -> bool;
+    callback pointer-side(bool);
+    public function focus-page() { keys.focus(); }
+
+    changed small => { App.run("narrow", small ? "1" : ""); drawer = false; }
+
+    keys := FocusScope {
+        focus-on-tab-navigation: false;
+        init => { self.focus(); }
+        key-pressed(e) => {
+            if (root.key(e.text, e.modifiers.control, e.modifiers.shift, e.modifiers.alt, e.repeat)) { return accept; }
+            if (e.modifiers.control || e.modifiers.alt || Player.full || Player.mini) { return reject; }
+            if (e.text == Key.DownArrow || e.text == Key.UpArrow || e.text == Key.RightArrow || e.text == Key.LeftArrow) {
+                Hand.grab += 1;
+                Hand.by = e.text == Key.DownArrow ? 90 : e.text == Key.UpArrow ? -90 : 0;
+                Hand.moves += 1;
+                return accept;
+            }
+            if (e.text == Key.PageDown || e.text == Key.PageUp) { Hand.by = e.text == Key.PageDown ? 1 : -1; Hand.moves += 1; return accept; }
+            if (e.text == Key.Home || e.text == Key.End) { Hand.by = e.text == Key.End ? 1000000 : -1000000; Hand.moves += 1; return accept; }
+            reject
+        }
+        TouchArea {
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down && e.button == PointerEventButton.back) { App.run("back", ""); }
+                if (e.kind == PointerEventKind.down && e.button == PointerEventButton.forward) { App.run("forward", ""); }
+            }
+            DropArea {
+                can-drop(e) => { DragAction.copy }
+                dropped(e) => { root.dropped(e); DragAction.copy }
+                if !Player.full && !Player.mini: VerticalLayout {
+                    TopBar { menu: root.size == 0; menu-clicked => { if (root.size == 0) { root.drawer = !root.drawer; } else { root.collapsed = !root.collapsed; App.run("collapsed", root.collapsed ? "1" : ""); } } }
+                    HorizontalLayout {
+                        vertical-stretch: 1;
+                        if root.size > 0: Sidebar { tight: root.size == 1 || root.collapsed; }
+                        page := Rectangle {
+                            horizontal-stretch: 1;
+                            clip: true;
+                            if App.page == "home": HomePage { }
+                            if App.page == "youtube" || App.page == "subscriptions" || App.page == "search" || App.page == "channel" || App.page == "list" || App.page == "playlists" || App.page == "playlist" || App.page == "later" || App.page == "history" || App.page == "games" || App.page == "music" || App.page == "profile": ListPage { }
+                            if App.page == "video": VideoPage { }
+                            if App.page == "downloads" || App.page == "bin" || App.page == "deleted" || App.page == "vault": DownloadsPage { }
+                            if App.page == "settings": SettingsPage { }
+                            if App.page == "welcome": WelcomePage { }
+                            if App.page == "song": MusicPage { }
+                            if App.page == "tools" || App.page == "sites" || App.page == "bulk" || App.page == "job" || App.page == "howto" || App.page == "about" || App.page == "licences" || App.page == "storage": PlainPage { }
+                        }
+                        if Dl.panel && root.size == 2: DownloadsPanel { width: 340px * Theme.scale; }
+                    }
+                    if Player.bar: NowBar { }
+                }
+                if !Player.full && !Player.mini && root.size == 0 && root.drawer: Rectangle {
+                    y: 54px * Theme.scale;
+                    height: root.height - self.y;
+                    background: Theme.shade;
+                    TouchArea { clicked => { root.drawer = false; } }
+                    Sidebar { x: 0; done => { root.drawer = false; } }
+                }
+                if !Player.full && !Player.mini && Dl.panel && root.size < 2: Rectangle {
+                    y: 54px * Theme.scale;
+                    height: root.height - self.y;
+                    background: Theme.shade;
+                    TouchArea { clicked => { App.run("panel", ""); } }
+                    DownloadsPanel { x: root.width - self.width; width: min(root.width, 380px * Theme.scale); }
+                }
+                if Player.full || Player.mini: PlayerFull { }
+                if Sheet.open: SheetLayer { }
+                if Search.open && Search.list.length > 0 && !Player.full && !Player.mini: SuggestionList {
+                    width: min(root.width - 20px, 640px * Theme.scale);
+                    x: root.size == 0 ? 10px : max(10px, (root.width - self.width) / 2 + (root.size == 2 ? 60px : 40px));
+                    y: 50px * Theme.scale;
+                }
+            }
+        }
+    }
+    AskLayer { }
+    ToastLayer { height: root.height - (Player.bar && !Player.full ? 70px : 0px); y: 0; }
+    MenuLayer { }
+    TipLayer { }
+    if Dl.drop-hint: Rectangle {
+        background: Theme.shade;
+        Rectangle { width: min(420px, root.width - 40px); height: 160px; border-radius: 18px; background: Theme.raised; border-width: 2px; border-color: Theme.accent; VerticalLayout { alignment: center; spacing: 10px; HorizontalLayout { alignment: center; Icon { source: Icons.download; size: 36px; tint: Theme.accent-text; } } Heading { text: @tr("Drop a link or a .txt file here"); horizontal-alignment: center; } } }
+    }
+}

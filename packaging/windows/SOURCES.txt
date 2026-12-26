@@ -1,0 +1,8 @@
+QuickTube Desktop for Windows comes with two pieces of software made by others, unchanged:
+
+libmpv-2.dll    mpv player library, GPL-2.0-or-later. Source: https://github.com/mpv-player/mpv
+                Built by https://github.com/shinchiro/mpv-winbuild-cmake (recipes and versions of everything in it).
+ffmpeg.exe      FFmpeg, GPL-3.0-or-later. Source: https://ffmpeg.org and https://github.com/FFmpeg/FFmpeg
+                Built by https://www.gyan.dev/ffmpeg/builds; see FFMPEG-README.txt for what is in it.
+
+Exact files:

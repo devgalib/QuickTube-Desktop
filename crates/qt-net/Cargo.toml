@@ -1,0 +1,18 @@
+[package]
+name = "qt-net"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+[lints]
+workspace = true
+[dependencies]
+qt-common.workspace = true
+reqwest.workspace = true
+tokio.workspace = true
+serde_json.workspace = true
+regex.workspace = true
+url.workspace = true
+thiserror.workspace = true
+futures-util.workspace = true
+log.workspace = true

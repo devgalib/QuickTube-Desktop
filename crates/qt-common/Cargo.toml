@@ -1,0 +1,15 @@
+[package]
+name = "qt-common"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+[lints]
+workspace = true
+[dependencies]
+
+regex.workspace = true
+url.workspace = true
+argon2.workspace = true
+[dev-dependencies]
+tempfile.workspace = true

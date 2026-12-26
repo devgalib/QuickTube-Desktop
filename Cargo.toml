@@ -1,0 +1,104 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "2.0.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[workspace.dependencies]
+qt-model = { path = "crates/qt-model" }
+qt-common = { path = "crates/qt-common" }
+qt-net = { path = "crates/qt-net" }
+qt-youtube = { path = "crates/qt-youtube" }
+qt-extract = { path = "crates/qt-extract" }
+qt-store = { path = "crates/qt-store" }
+qt-download = { path = "crates/qt-download" }
+qt-player = { path = "crates/qt-player" }
+qt-feed = { path = "crates/qt-feed" }
+qt-bridge = { path = "crates/qt-browser/bridge" }
+qt-ui = { path = "crates/qt-ui" }
+
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+regex = "1"
+url = "2"
+thiserror = "2"
+tokio = { version = "1.55", features = ["rt-multi-thread", "macros", "sync", "time", "process", "fs", "io-util", "net"] }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "gzip", "brotli", "http2", "stream", "json"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
+sha2 = "0.11"
+argon2 = "0.6"
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+log = "0.4"
+tempfile = "3"
+fs4 = "1.1"
+libloading = "0.9"
+glow = "0.18"
+lofty = "0.26"
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[profile.dev]
+debug = "line-tables-only"
+[profile.dev.package."*"]
+debug = false
+opt-level = 1
+
+[profile.release]
+# Small, except for what draws, reads pictures or searches the database: see DECISIONS.md for the measurements.
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+strip = true
+
+[profile.release.package.image]
+opt-level = 3
+[profile.release.package.zune-jpeg]
+opt-level = 3
+[profile.release.package.zune-core]
+opt-level = 3
+[profile.release.package.fdeflate]
+opt-level = 3
+[profile.release.package.png]
+opt-level = 3
+[profile.release.package.image-webp]
+opt-level = 3
+[profile.release.package.miniz_oxide]
+opt-level = 3
+[profile.release.package.femtovg]
+opt-level = 3
+[profile.release.package.i-slint-core]
+opt-level = 3
+[profile.release.package.i-slint-renderer-femtovg]
+opt-level = 3
+[profile.release.package.i-slint-backend-winit]
+opt-level = 3
+[profile.release.package.harfrust]
+opt-level = 3
+[profile.release.package.parley]
+opt-level = 3
+[profile.release.package.swash]
+opt-level = 3
+[profile.release.package.skrifa]
+opt-level = 3
+[profile.release.package.flate2]
+opt-level = 3
+[profile.release.package.simd-adler32]
+opt-level = 3
+[profile.release.package.sha2]
+opt-level = 3
+[profile.release.package.rusqlite]
+opt-level = 3
+[profile.release.package.libsqlite3-sys]
+opt-level = 3
+
+[workspace.lints.clippy]
+# "..=240, ..=360, ..=480" ladders read better than exact ranges.
+match_overlapping_arm = "allow"

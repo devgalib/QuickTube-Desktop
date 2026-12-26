@@ -1,0 +1,21 @@
+[package]
+name = "qt-player"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+# The only crate that calls a C library: every unsafe block says why it is sound.
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+[lints.clippy]
+undocumented_unsafe_blocks = "deny"
+[features]
+slint = ["dep:slint"]
+[dependencies]
+slint = { version = "1.19.1", default-features = false, features = ["std", "compat-1-2"], optional = true }
+qt-common.workspace = true
+libloading.workspace = true
+glow.workspace = true
+thiserror.workspace = true
+log.workspace = true
+serde_json.workspace = true

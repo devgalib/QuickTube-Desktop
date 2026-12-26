@@ -1,0 +1,582 @@
+import { Theme, App, Tip, Hand } from "theme.slint";
+import { Icons } from "icons.slint";
+
+export component Icon inherits Image {
+    in property <length> size: 20px * Theme.scale;
+    in property <color> tint: Theme.text;
+    width: size;
+    height: size;
+    colorize: tint;
+    image-fit: contain;
+    accessible-role: none;
+}
+
+export component Label inherits Text {
+    color: Theme.text;
+    font-size: Theme.f14;
+    font-weight: 500;
+    overflow: elide;
+    vertical-alignment: center;
+}
+export component Small inherits Label {
+    color: Theme.dim;
+    font-size: Theme.f12;
+}
+export component Heading inherits Label {
+    font-size: Theme.f17;
+    font-weight: 700;
+}
+export component Title inherits Label {
+    font-size: Theme.f23;
+    font-weight: 800;
+}
+
+/// The clickable part of every control: pointer, keyboard, focus ring, name for screen readers, hint.
+export component Press inherits Rectangle {
+    in property <string> name;
+    in property <string> tip;
+    in property <bool> enabled: true;
+    in property <length> radius: Theme.r-control;
+    in property <bool> tab: true;
+    in property <bool> checkable;
+    in property <bool> checked;
+    in property <bool> shade: true;
+    out property <bool> hover: ta.has-hover;
+    out property <bool> pressed: ta.pressed || key-down;
+    out property <bool> focused: fs.has-focus;
+    out property <length> px: ta.mouse-x;
+    out property <length> py: ta.mouse-y;
+    property <bool> key-down;
+    callback clicked();
+    callback menu(length, length);
+    accessible-role: button;
+    accessible-checkable: checkable;
+    accessible-label: name;
+    accessible-checked: checked;
+    accessible-enabled: enabled;
+    accessible-action-default => { root.clicked(); }
+    if shade: Rectangle {
+        border-radius: root.radius;
+        background: root.pressed ? Theme.press : ta.has-hover && root.enabled ? Theme.hover : transparent;
+        animate background { duration: Theme.quick; easing: ease-out; }
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+        pointer-event(e) => {
+            if (e.button == PointerEventButton.right && e.kind == PointerEventKind.down) {
+                root.menu(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
+        }
+        changed has-hover => {
+            if (root.tip != "") {
+                if (self.has-hover) {
+                    Tip.text = root.tip;
+                    Tip.x = self.absolute-position.x + self.width / 2;
+                    Tip.y = self.absolute-position.y;
+                    Tip.h = self.height;
+                    Tip.on = true;
+                } else if (Tip.text == root.tip) {
+                    Tip.on = false;
+                }
+            }
+        }
+        changed pressed => { if (self.pressed) { Tip.on = false; } }
+    }
+    fs := FocusScope {
+        enabled: root.enabled && root.tab;
+        focus-on-click: false;
+        x: 0; y: 0;
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") {
+                if (!e.repeat) { root.key-down = true; root.clicked(); }
+                return accept;
+            }
+            if (e.text == Key.Menu || (e.text == Key.F10 && e.modifiers.shift)) {
+                root.menu(root.absolute-position.x + 12px, root.absolute-position.y + root.height);
+                return accept;
+            }
+            reject
+        }
+        key-released(e) => { root.key-down = false; reject }
+        focus-lost => { root.key-down = false; }
+    }
+    if fs.has-focus: Rectangle {
+        x: -2px; y: -2px;
+        width: root.width + 4px;
+        height: root.height + 4px;
+        border-radius: root.radius + 2px;
+        border-width: 2px;
+        border-color: Theme.accent-text;
+    }
+}
+
+export enum Look { primary, normal, ghost, danger, brand }
+
+export component Btn {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> has-icon: icon.width > 0;
+    in property <Look> look: normal;
+    in property <bool> enabled: true;
+    in property <string> tip;
+    in property <bool> on;
+    in property <length> h: Theme.h;
+    out property <bool> hover: p.hover;
+    callback clicked();
+    callback menu(length, length);
+    private property <color> ink: look == Look.primary || look == Look.brand ? Theme.on-accent : look == Look.danger ? Theme.bad : on ? Theme.accent-text : Theme.text;
+    height: h;
+    min-width: l.preferred-width;
+    horizontal-stretch: 0;
+    opacity: enabled ? 1 : 0.45;
+    Rectangle {
+        border-radius: Theme.r-control;
+        background: look == Look.brand ? Theme.brand : look == Look.primary ? Theme.accent : look == Look.ghost ? (root.on ? Theme.select : transparent) : root.on ? Theme.select : Theme.field;
+    }
+    p := Press {
+        name: root.text;
+        tip: root.tip;
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+        menu(x, y) => { root.menu(x, y); }
+    }
+    l := HorizontalLayout {
+        padding-left: root.text == "" ? (root.h - 18px * Theme.scale) / 2 : 13px;
+        padding-right: self.padding-left;
+        spacing: 7px;
+        alignment: center;
+        if root.has-icon: VerticalLayout {
+            alignment: center;
+            Icon { source: root.icon; tint: root.ink; size: 18px * Theme.scale; }
+        }
+        if root.text != "": Label {
+            text: root.text;
+            color: root.ink;
+            font-size: Theme.f13;
+            font-weight: 600;
+        }
+    }
+}
+
+export component IconBtn {
+    in property <image> icon;
+    in property <string> name;
+    in property <string> keys;
+    in property <bool> enabled: true;
+    in property <bool> on;
+    in property <length> size: Theme.h;
+    in property <length> icon-size: 20px * Theme.scale;
+    in property <color> tint: on ? Theme.accent-text : Theme.text;
+    in property <brush> back: transparent;
+    out property <bool> hover: p.hover;
+    callback clicked();
+    width: size;
+    height: size;
+    horizontal-stretch: 0;
+    opacity: enabled ? 1 : 0.38;
+    Rectangle { border-radius: Theme.r-control; background: root.on ? Theme.select : root.back; }
+    p := Press {
+        name: root.name;
+        tip: root.keys == "" ? root.name : root.name + "   " + root.keys;
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+    Icon { source: root.icon; tint: root.tint; size: root.icon-size; }
+}
+
+export component Chip {
+    in property <string> text;
+    in property <bool> on;
+    in property <image> icon;
+    callback clicked();
+    height: 30px * Theme.scale;
+    min-width: l.preferred-width;
+    horizontal-stretch: 0;
+    Rectangle {
+        border-radius: root.height / 2;
+        background: root.on ? Theme.text : Theme.field;
+    }
+    p := Press { name: root.text; radius: root.height / 2; checkable: true; checked: root.on; clicked => { root.clicked(); } }
+    l := HorizontalLayout {
+        padding-left: 13px;
+        padding-right: 13px;
+        spacing: 6px;
+        if root.icon.width > 0: VerticalLayout { alignment: center; Icon { source: root.icon; size: 15px * Theme.scale; tint: root.on ? Theme.bg : Theme.text; } }
+        Label { text: root.text; font-size: Theme.f13; font-weight: 600; color: root.on ? Theme.bg : Theme.text; }
+    }
+}
+
+export component Toggle {
+    in-out property <bool> on;
+    in property <string> name;
+    in property <bool> enabled: true;
+    callback toggled(bool);
+    width: 40px * Theme.scale;
+    height: 23px * Theme.scale;
+    horizontal-stretch: 0;
+    opacity: enabled ? 1 : 0.45;
+    Rectangle {
+        border-radius: self.height / 2;
+        background: root.on ? Theme.accent : Theme.field;
+        border-width: root.on ? 0 : 1.5px;
+        border-color: Theme.line-strong;
+        animate background { duration: Theme.quick; }
+        Rectangle {
+            property <length> d: parent.height - 7px;
+            width: d; height: d;
+            x: root.on ? parent.width - d - 3.5px : 3.5px;
+            border-radius: d / 2;
+            background: root.on ? Theme.on-accent : Theme.line-strong;
+            animate x { duration: Theme.quick; easing: ease-out; }
+        }
+    }
+    Press {
+        name: root.name;
+        enabled: root.enabled;
+        radius: root.height / 2;
+        checkable: true;
+        checked: root.on;
+        clicked => { root.on = !root.on; root.toggled(root.on); }
+    }
+}
+
+export component Check {
+    in property <bool> on;
+    in property <bool> round;
+    in property <string> name;
+    in property <bool> tab: true;
+    callback clicked();
+    width: 20px * Theme.scale;
+    height: 20px * Theme.scale;
+    horizontal-stretch: 0;
+    Rectangle {
+        border-radius: root.round ? self.width / 2 : 5px;
+        background: root.on ? Theme.accent : #00000030;
+        border-width: root.on ? 0 : 1.5px;
+        border-color: Theme.line-strong;
+        if root.on && root.round: Rectangle { width: 40%; height: 40%; border-radius: self.width / 2; background: Theme.on-accent; }
+        if root.on && !root.round: Icon { source: Icons.check; size: parent.width - 4px; tint: Theme.on-accent; }
+    }
+    Press { name: root.name; radius: root.round ? root.width / 2 : 5px; tab: root.tab; checkable: true; checked: root.on; clicked => { root.clicked(); } }
+}
+
+/// One line of text the user types.
+export component Field {
+    in-out property <string> text <=> input.text;
+    in property <string> hint;
+    in property <string> name: hint;
+    in property <image> icon;
+    in property <string> keys;
+    in property <bool> clearable;
+    in property <InputType> type: InputType.text;
+    in property <TextHorizontalAlignment> align: left;
+    in property <length> radius: Theme.r-control;
+    in property <length> h: Theme.h;
+    out property <bool> focused: input.has-focus;
+    callback edited(string);
+    callback accepted(string);
+    /// Up and down, Escape: true when used.
+    callback key(string) -> bool;
+    public function take-focus() { input.focus(); }
+    public function select-all() { input.select-all(); }
+    height: h;
+    min-width: 60px;
+    forward-focus: input;
+    Rectangle {
+        border-radius: root.radius;
+        background: input.has-focus ? Theme.raised : Theme.field;
+        border-width: input.has-focus ? 2px : 1px;
+        border-color: input.has-focus ? Theme.accent-text : transparent;
+        animate background, border-color { duration: Theme.quick; }
+    }
+    HorizontalLayout {
+        padding-left: 11px;
+        padding-right: root.clearable && input.text != "" ? 2px : 11px;
+        spacing: 8px;
+        if root.icon.width > 0: VerticalLayout { alignment: center; Icon { source: root.icon; tint: Theme.dim; size: 18px * Theme.scale; } }
+        Rectangle {
+            clip: true;
+            if input.text == "" && input.preedit-text == "": Label { x: 0; width: 100%; height: 100%; text: root.hint; color: Theme.dim; font-size: Theme.f13; horizontal-alignment: root.align; font-weight: 400; }
+            input := TextInput {
+                x: min(0px, max(parent.width - self.width, -self.computed-x));
+                width: max(parent.width, self.preferred-width);
+                height: 100%;
+                single-line: true;
+                color: Theme.text;
+                font-size: Theme.f13;
+                font-weight: 500;
+                vertical-alignment: center;
+                horizontal-alignment: root.align;
+                input-type: root.type;
+                selection-background-color: Theme.accent.with-alpha(45%);
+                selection-foreground-color: Theme.text;
+                text-cursor-width: 1.5px;
+                accessible-role: text-input;
+                accessible-label: root.name;
+                accessible-value: root.type == InputType.password ? "" : self.text;
+                accessible-placeholder-text: root.hint;
+                property <length> computed-x;
+                cursor-position-changed(p) => { if (p.x + self.x > parent.width - 4px || p.x + self.x < 0) { self.computed-x = max(0px, p.x - parent.width + 8px); } }
+                edited => { root.edited(self.text); }
+                accepted => { root.accepted(self.text); }
+                key-pressed(e) => {
+                    if (e.text == Key.UpArrow) { return root.key("up") ? EventResult.accept : EventResult.reject; }
+                    if (e.text == Key.DownArrow) { return root.key("down") ? EventResult.accept : EventResult.reject; }
+                    if (e.text == Key.Escape) { return root.key("esc") ? EventResult.accept : EventResult.reject; }
+                    reject
+                }
+            }
+        }
+        if root.keys != "" && input.text == "" && !input.has-focus: Small { text: root.keys; font-size: Theme.f11; }
+        if root.clearable && input.text != "": VerticalLayout {
+            alignment: center;
+            IconBtn { icon: Icons.close; name: @tr("Clear"); size: root.h - 6px; icon-size: 16px * Theme.scale; clicked => { input.text = ""; root.edited(""); input.focus(); } }
+        }
+    }
+}
+
+/// A number the user slides. `value` 0 to 1.
+export component Slider {
+    in-out property <float> value;
+    in property <float> second;
+    in property <string> name;
+    in property <float> step: 0.05;
+    in property <length> thick: 4px;
+    in property <brush> fill: Theme.accent;
+    in property <brush> back: Theme.line;
+    out property <bool> dragging: ta.pressed;
+    out property <bool> hover: ta.has-hover;
+    out property <length> hover-x: ta.mouse-x;
+    callback moved(float);
+    callback released(float);
+    height: 22px * Theme.scale;
+    min-width: 60px;
+    accessible-role: slider;
+    accessible-label: name;
+    accessible-value: round(value * 100) + "%";
+    accessible-action-increment => { root.by(step); }
+    accessible-action-decrement => { root.by(-step); }
+    function by(d: float) { value = clamp(value + d, 0, 1); moved(value); released(value); }
+    Rectangle {
+        height: ta.has-hover || ta.pressed ? root.thick + 2px : root.thick;
+        border-radius: self.height / 2;
+        background: root.back;
+        animate height { duration: Theme.quick; }
+        if root.second > 0: Rectangle { x: 0; width: parent.width * clamp(root.second, 0, 1); border-radius: parent.border-radius; background: Theme.dim.with-alpha(45%); }
+        Rectangle { x: 0; width: parent.width * clamp(root.value, 0, 1); border-radius: parent.border-radius; background: root.fill; }
+    }
+    Rectangle {
+        property <length> d: ta.pressed ? 15px : 13px;
+        width: d; height: d;
+        x: clamp(root.value, 0, 1) * (root.width - d);
+        border-radius: d / 2;
+        background: root.fill;
+        opacity: ta.has-hover || ta.pressed || fs.has-focus ? 1 : 0;
+        animate opacity { duration: Theme.quick; }
+        if fs.has-focus: Rectangle { width: parent.width + 8px; height: self.width; border-radius: self.width / 2; border-width: 2px; border-color: Theme.accent-text; }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        moved => { if (self.pressed) { root.value = clamp(self.mouse-x / root.width, 0, 1); root.moved(root.value); } }
+        pointer-event(e) => {
+            if (e.button == PointerEventButton.left && e.kind == PointerEventKind.down) { root.value = clamp(self.mouse-x / root.width, 0, 1); root.moved(root.value); }
+            if (e.button == PointerEventButton.left && e.kind == PointerEventKind.up) { root.released(root.value); }
+        }
+    }
+    fs := FocusScope {
+        x: 0;
+        focus-on-click: false;
+        key-pressed(e) => {
+            if (e.text == Key.LeftArrow || e.text == Key.DownArrow) { root.by(-root.step); return accept; }
+            if (e.text == Key.RightArrow || e.text == Key.UpArrow) { root.by(root.step); return accept; }
+            reject
+        }
+    }
+}
+
+export component Bar inherits Rectangle {
+    in property <float> value;
+    in property <brush> fill: Theme.accent;
+    height: 4px;
+    accessible-role: progress-indicator;
+    accessible-value: round(value * 100);
+    Rectangle {
+        border-radius: self.height / 2;
+        background: Theme.line;
+        clip: true;
+        Rectangle { x: 0; width: parent.width * clamp(root.value, 0, 1); border-radius: parent.border-radius; background: root.fill; }
+    }
+}
+
+/// Grey shapes while something loads. Still when the system asks for less motion.
+export component Bone inherits Rectangle {
+    border-radius: 6px;
+    background: Theme.field;
+    opacity: Theme.calm ? 0.8 : 0.72 + 0.28 * sin(360deg * mod(animation-tick(), 1400ms) / 1400ms);
+}
+
+export component Spinner {
+    in property <length> size: 22px;
+    width: size;
+    height: size;
+    Path {
+        width: 100%; height: 100%;
+        viewbox-width: 24; viewbox-height: 24;
+        stroke: Theme.accent-text;
+        stroke-width: 2.5px;
+        commands: "M12 3 A9 9 0 0 1 21 12";
+        transform-rotation: 360deg * mod(animation-tick(), 900ms) / 900ms;
+    }
+}
+
+/// A thin bar to drag, beside anything that scrolls up and down.
+export component ScrollBar {
+    in property <length> content;
+    in property <length> page;
+    in-out property <length> at;
+    width: 12px;
+    visible: content > page + 1px;
+    private property <length> thumb: max(36px, page * page / max(content, 1px));
+    private property <length> start;
+    thumb-r := Rectangle {
+        width: ta.has-hover || ta.pressed ? 8px : 5px;
+        x: parent.width - self.width - 2px;
+        height: root.thumb;
+        y: -root.at / max(root.content - root.page, 1px) * (root.page - root.thumb);
+        border-radius: self.width / 2;
+        background: Theme.line-strong.with-alpha(ta.has-hover || ta.pressed ? 85% : 45%);
+        animate width { duration: Theme.quick; }
+    }
+    ta := TouchArea {
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
+                if (self.mouse-y < thumb-r.y || self.mouse-y > thumb-r.y + thumb-r.height) { root.start = root.thumb / 2; root.go(self.mouse-y); }
+                else { root.start = self.mouse-y - thumb-r.y; }
+            }
+        }
+        moved => { if (self.pressed) { root.go(self.mouse-y); } }
+    }
+    function go(y: length) {
+        at = -clamp((y - start) / max(page - thumb, 1px), 0, 1) * max(content - page, 0px);
+    }
+}
+
+/// Content that scrolls up and down: wheel, touch, keys, bar.
+export component Scroll inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    min-height: 0px;
+    preferred-height: 100px;
+    max-height: 100000px;
+    vertical-stretch: 1;
+    in property <length> content;
+    in-out property <length> at <=> f.content-y;
+    out property <length> page: f.height;
+    in property <bool> bar: true;
+    /// The page itself: arrow keys that nothing else uses scroll it.
+    in property <bool> keys;
+    private property <int> moves: Hand.moves;
+    /// Only whole pages: a list of cards uses the arrows itself.
+    in property <bool> steps: true;
+    changed moves => { if (keys && (steps || abs(Hand.by) != 90)) { root.by(Hand.by * (abs(Hand.by) > 1 ? 1 : 0.8) * (abs(Hand.by) > 1 ? 1px : root.page)); } }
+    callback scrolled <=> f.flicked;
+    // Where a smooth movement is going: the next key press goes on from there, not from where it is by now.
+    private property <length> goal;
+    private property <bool> going;
+    Timer { interval: 320ms; running: root.going; triggered => { root.going = false; } }
+    public function by(d: length) {
+        goal = clamp((going ? goal : -f.content-y) + d, 0px, max(0px, content - f.height));
+        going = true;
+        f.scroll-to({ x: 0px, y: goal }, ScrollBehavior.smooth);
+    }
+    public function to(y: length) { f.content-y = -clamp(y, 0px, max(0px, content - f.height)); }
+    f := Flickable {
+        x: 0; y: 0;
+        mouse-drag-pan-enabled: false;
+        content-width: self.width;
+        content-height: max(root.content, self.height);
+        @children
+    }
+    if root.bar: ScrollBar { x: root.width - self.width; height: root.height; content: root.content; page: root.height; at <=> f.content-y; }
+}
+
+export component Round {
+    in property <image> icon;
+    in property <string> name;
+    in property <length> size: 34px;
+    callback clicked();
+    width: size; height: size;
+    Rectangle { border-radius: self.width / 2; background: Theme.raised; border-width: 1px; border-color: Theme.line; drop-shadow-blur: 10px; drop-shadow-color: #00000050; }
+    Press { name: root.name; tip: root.name; radius: root.width / 2; tab: false; clicked => { root.clicked(); } }
+    Icon { source: root.icon; size: root.size * 0.55; }
+}
+
+component HoverArrows inherits Rectangle {
+    in property <bool> more-left;
+    in property <bool> more-right;
+    callback go(float);
+    if more-left: Round { x: 4px; icon: Icons.arrow-back; name: @tr("Show the previous ones"); clicked => { root.go(-1); } }
+    if more-right: Round { x: root.width - self.width - 4px; icon: Icons.chevron-right; name: @tr("Show more"); clicked => { root.go(1); } }
+}
+/// A row that scrolls sideways, with arrows for the mouse.
+export component Shelf inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    min-height: 0px;
+    preferred-height: 30px;
+    max-height: 100000px;
+    in property <length> content;
+    in-out property <length> at <=> f.content-x;
+    f := Flickable {
+        x: 0; y: 0;
+        mouse-drag-pan-enabled: false;
+        content-width: max(root.content, self.width);
+        content-height: self.height;
+        @children
+    }
+    ta := HoverArrows {
+        more-left: f.content-x < -2px;
+        more-right: root.content + f.content-x > f.width + 2px;
+        go(d) => { f.scroll-to({ x: clamp(-f.content-x + d * f.width * 0.8, 0px, max(0px, root.content - f.width)), y: 0px }, ScrollBehavior.smooth); }
+    }
+}
+/// Nothing here, or something went wrong: a picture, what it means, and what to do.
+export component Notice inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    in property <image> icon;
+    in property <string> title;
+    in property <string> text;
+    in property <string> button;
+    in property <string> second;
+    callback clicked();
+    callback second-clicked();
+    min-height: l.preferred-height;
+    l := VerticalLayout {
+        alignment: center;
+        spacing: 10px;
+        padding: 24px;
+        HorizontalLayout { alignment: center; Rectangle { width: 58px; height: 58px; border-radius: 29px; background: Theme.field; Icon { source: root.icon; size: 28px; tint: Theme.dim; } } }
+        Heading { text: root.title; horizontal-alignment: center; wrap: word-wrap; }
+        if root.text != "": HorizontalLayout { alignment: center; Label { max-width: 460px; text: root.text; color: Theme.dim; wrap: word-wrap; horizontal-alignment: center; font-size: Theme.f13; } }
+        if root.button != "" || root.second != "": HorizontalLayout {
+            alignment: center;
+            spacing: 8px;
+            padding-top: 6px;
+            if root.button != "": Btn { text: root.button; look: primary; clicked => { root.clicked(); } }
+            if root.second != "": Btn { text: root.second; clicked => { root.second-clicked(); } }
+        }
+    }
+}
+
+export component Line inherits Rectangle {
+    background: Theme.line;
+}

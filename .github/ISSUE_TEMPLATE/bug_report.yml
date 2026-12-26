@@ -1,0 +1,19 @@
+name: Something doesn't work
+description: A bug, a crash, or a site that can't be downloaded from
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: "What happened, and what did you expect?", description: "The steps, and the message the app showed. For a site: a link to a public video." }
+    validations: { required: true }
+  - type: dropdown
+    id: system
+    attributes: { label: System, options: [Windows, macOS, Linux] }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Version of the app, description: "Settings → About" }
+    validations: { required: true }
+  - type: textarea
+    id: log
+    attributes: { label: Log file, description: "Tools → About → Log file. It holds no links or titles.", render: text }

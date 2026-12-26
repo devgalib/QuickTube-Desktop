@@ -1,0 +1,170 @@
+import { Theme, App } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Icon, Label, Small, Heading, Title, Press, IconBtn, Btn, Chip, Notice, Field, Look, Scroll, Toggle, Slider, Shelf, Spinner } from "widgets.slint";
+import { Popup } from "popups.slint";
+import { Player } from "player.slint";
+
+/// One line of the settings, whatever it is about.
+export struct Setting {
+    key: string,
+    /// head, toggle, choice, slider, button, info, accents, preview, buttons
+    kind: string,
+    title: string,
+    hint: string,
+    on: bool,
+    value: string,
+    at: float,
+    off: bool,
+    bad: bool,
+    busy: bool,
+}
+export struct Accent { name: string, a: color, b: color, on: bool }
+
+export global Setup {
+    in property <[string]> sections;
+    in property <int> section;
+    in property <[Setting]> rows;
+    in property <[Accent]> accents;
+    in-out property <string> find;
+    in-out property <length> at;
+    in property <bool> welcome;
+    callback pick(int);
+    callback search(string);
+    callback toggle(string, bool);
+    callback choose(string, length, length);
+    callback slide(string, float, bool);
+    callback press(string);
+    callback accent(int);
+}
+
+component SettingRow inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    in property <Setting> s;
+    in property <bool> tight: root.width < 520px;
+    preferred-height: v.preferred-height;
+    height: v.preferred-height;
+    v := VerticalLayout {
+        x: 0; y: 0;
+        if root.s.kind == "head": VerticalLayout { padding-top: 20px; padding-bottom: 8px; padding-left: 4px; Heading { text: root.s.title; } if root.s.hint != "": Small { text: root.s.hint; wrap: word-wrap; font-size: Theme.f13; } }
+        if root.s.kind != "head": Rectangle {
+            min-height: 58px * Theme.scale;
+            Rectangle { background: Theme.card; border-width: 1px; border-color: Theme.line; border-radius: Theme.r-control; }
+            HorizontalLayout {
+                padding: 11px; padding-left: 16px; padding-right: 14px;
+                spacing: 16px;
+                VerticalLayout {
+                    alignment: center; spacing: 2px; horizontal-stretch: 1;
+                    Label { text: root.s.title; font-weight: 600; wrap: word-wrap; color: root.s.off ? Theme.dim : Theme.text; }
+                    if root.s.hint != "": Small { text: root.s.hint; wrap: word-wrap; color: root.s.bad ? Theme.bad : Theme.dim; }
+                    if root.s.kind == "accents": Rectangle {
+                        height: 70px * Theme.scale;
+                        HorizontalLayout {
+                            x: 0; alignment: start; spacing: root.tight ? 2px : 12px; padding-top: 10px;
+                            for a[i] in Setup.accents: Rectangle {
+                                width: root.tight ? 38px : clamp((root.width - 30px) / 7 - 12px, 38px, 52px * Theme.scale);
+                                Rectangle { y: 2px; width: 34px; height: 34px; border-radius: 17px; background: @linear-gradient(135deg, a.a 0%, a.b 100%); if a.on: Icon { source: Icons.check; tint: #0B0F14; } }
+                                Small { y: 42px; width: 100%; text: a.name; horizontal-alignment: center; font-size: Theme.f11; color: a.on ? Theme.text : Theme.dim; }
+                                Press { name: a.name; checkable: true; checked: a.on; clicked => { Setup.accent(i); } }
+                            }
+                        }
+                    }
+                    if root.s.kind == "preview": Rectangle {
+                        height: 130px; border-radius: 8px; clip: true;
+                        background: @linear-gradient(150deg, #33506B 0%, #1C2A33 60%, #6B4B33 100%);
+                        Rectangle {
+                            property <length> size: 19px * Player.cap-size;
+                            width: min(parent.width - 10px, t.preferred-width + 16px); height: t.preferred-height + 6px; border-radius: 4px;
+                            y: (parent.height - self.height - 12px) * Player.cap-place + 6px;
+                            background: Player.cap-back;
+                            t := Text { text: @tr("This is how captions look"); color: Player.cap-color; font-size: parent.size; font-weight: Player.cap-bold ? 800 : 600; stroke: black; stroke-width: Player.cap-outline ? parent.size / 9 : 0px; }
+                        }
+                    }
+                }
+                if root.s.kind == "toggle": VerticalLayout { alignment: center; Toggle { on: root.s.on; enabled: !root.s.off; name: root.s.title; toggled(o) => { Setup.toggle(root.s.key, o); } } }
+                if root.s.kind == "choice": VerticalLayout { alignment: center; ch := Rectangle {
+                    width: min(root.width * 0.5, cl.preferred-width); height: Theme.h;
+                    Rectangle { border-radius: Theme.r-control; background: Theme.field; }
+                    cl := HorizontalLayout { padding-left: 12px; padding-right: 7px; spacing: 4px; Label { text: root.s.value; font-size: Theme.f13; font-weight: 600; } VerticalLayout { alignment: center; Icon { source: Icons.expand-more; size: 18px; tint: Theme.dim; } } }
+                    Press { name: root.s.title + ": " + root.s.value; clicked => { Setup.choose(root.s.key, ch.absolute-position.x, ch.absolute-position.y + ch.height + 4px); } }
+                } }
+                if root.s.kind == "slider": VerticalLayout { alignment: center; HorizontalLayout { spacing: 10px; Slider { width: root.tight ? 90px : 170px; name: root.s.title; value: root.s.at; moved(x) => { Setup.slide(root.s.key, x, false); } released(x) => { Setup.slide(root.s.key, x, true); } } Label { text: root.s.value; width: 58px * Theme.scale; horizontal-alignment: right; font-size: Theme.f13; font-weight: 600; } } }
+                if root.s.busy: VerticalLayout { alignment: center; Spinner { size: 18px; } }
+                if root.s.kind == "button" && !root.s.busy: VerticalLayout { alignment: center; Btn { text: root.s.value; enabled: !root.s.off; look: root.s.bad ? Look.danger : Look.normal; clicked => { Setup.press(root.s.key); } } }
+                if root.s.kind == "info": Label { text: root.s.value; font-size: Theme.f13; color: Theme.dim; }
+            }
+        }
+    }
+}
+
+export component SettingsPage inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    private property <bool> two: root.width > 780px;
+    HorizontalLayout {
+        if root.two: Rectangle {
+            width: 216px * Theme.scale;
+            VerticalLayout {
+                padding: 20px; padding-right: 8px; padding-bottom: 8px; spacing: 12px; alignment: start;
+                Title { text: @tr("Settings"); }
+                Field { icon: Icons.search; hint: @tr("Search settings"); clearable: true; text <=> Setup.find; edited(t) => { Setup.search(t); } }
+                VerticalLayout {
+                    spacing: 2px;
+                    for s[i] in Setup.sections: Rectangle {
+                        height: 36px * Theme.scale;
+                        property <bool> on: Setup.section == i && Setup.find == "";
+                        Rectangle { border-radius: Theme.r-control; background: parent.on ? Theme.select : transparent; }
+                        Press { name: s; clicked => { Setup.pick(i); } }
+                        Label { x: 12px; text: s; font-size: Theme.f13; font-weight: parent.on ? 700 : 500; color: parent.on ? Theme.accent-text : Theme.text; }
+                    }
+                }
+            }
+        }
+        Scroll {
+            keys: true;
+            horizontal-stretch: 1;
+            content: v.preferred-height;
+            at <=> Setup.at;
+            v := VerticalLayout {
+                y: 0; alignment: start;
+                padding-left: root.two ? 20px : 14px;
+                padding-right: root.two ? max(24px, parent.width - 780px) : 14px;
+                padding-top: root.two ? 4px : 18px;
+                padding-bottom: 40px;
+                spacing: 6px;
+                if !root.two: Title { text: @tr("Settings"); }
+                if !root.two: Field { icon: Icons.search; hint: @tr("Search settings"); clearable: true; text <=> Setup.find; edited(t) => { Setup.search(t); } }
+                if !root.two: Rectangle { height: 44px * Theme.scale; Shelf { y: 7px; height: 30px * Theme.scale; content: cl.preferred-width; cl := HorizontalLayout { x: 0; width: self.preferred-width; spacing: 8px; for s[i] in Setup.sections: Chip { text: s; on: Setup.section == i && Setup.find == ""; clicked => { Setup.pick(i); } } } } }
+                for s in Setup.rows: SettingRow { s: s; }
+                if Setup.rows.length == 0: Notice { icon: Icons.search; title: @tr("No setting found"); text: @tr("Try another word."); }
+            }
+        }
+    }
+}
+
+/// The very first start: where files go, how it looks, and what is missing on this computer.
+export component WelcomePage inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    Scroll {
+        keys: true;
+        content: v.preferred-height;
+        v := VerticalLayout {
+            width: min(root.width - 32px, 640px); x: (root.width - self.width) / 2; y: 0;
+            alignment: start; spacing: 6px;
+            padding-top: max(24px, (root.height - 620px) / 3); padding-bottom: 40px;
+            Title { text: @tr("Welcome to QuickTube"); horizontal-alignment: center; }
+            Small { text: @tr("Watch, listen and download. No account, no advertising."); horizontal-alignment: center; font-size: Theme.f14; }
+            Rectangle { height: 14px; }
+            for s in Setup.rows: SettingRow { s: s; }
+            Rectangle { height: 10px; }
+            HorizontalLayout { alignment: center; Btn { h: 44px * Theme.scale; look: brand; text: @tr("Start"); clicked => { Setup.press("welcome-done"); } } }
+        }
+    }
+}

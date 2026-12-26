@@ -1,0 +1,81 @@
+import { Theme, App } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Icon, Label, Small, Heading, Title, Press, IconBtn, Btn, Look, Scroll, Slider, Shelf, Spinner } from "widgets.slint";
+import { Card, Cards, Row } from "cards.slint";
+import { Player, Timeline } from "player.slint";
+
+export global Song {
+    in property <color> tint: #24303A;
+    in property <[Card]> queue;
+    in property <int> index;
+    in property <string> title;
+    in-out property <length> at;
+    callback move(int, int);
+}
+
+export component MusicPage inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    private property <bool> two: root.width > 860px;
+    private property <length> art: two ? min(root.width * 0.32, root.height * 0.5, 420px) : min(root.width - 80px, root.height * 0.4, 340px);
+    private property <length> rh: 58px * Theme.scale;
+    Rectangle { background: @linear-gradient(180deg, Song.tint.with-alpha(Theme.dark ? 70% : 38%) 0%, Theme.bg 78%); animate background { duration: Theme.soft; } }
+    Scroll {
+        keys: true;
+        content: root.two ? root.height : lft.height + root.rh * Song.queue.length + 110px;
+        Rectangle {
+            lft := VerticalLayout {
+                x: root.two ? 30px : 14px; y: 0;
+                width: root.two ? root.width * 0.46 : root.width - 28px;
+                height: root.two ? root.height : self.preferred-height;
+                alignment: center;
+                spacing: 16px;
+                padding-top: 24px;
+                HorizontalLayout { alignment: center; Rectangle { width: root.art; height: root.art; border-radius: 16px; clip: true; background: Theme.field; Image { width: 100%; height: 100%; source: Player.cover; image-fit: cover; } if Player.cover.width == 0: Icon { source: Icons.music-note; size: 80px; tint: Theme.dim; } if Player.buffering: Spinner { size: 40px; } } }
+                VerticalLayout { spacing: 3px; Title { text: Player.title; horizontal-alignment: center; wrap: word-wrap; max-lines: 2; } Label { text: Player.error != "" ? Player.error : Player.by; horizontal-alignment: center; color: Player.error != "" ? Theme.bad : Theme.dim; } }
+                VerticalLayout { spacing: 2px; Timeline { dark: false; } HorizontalLayout { Small { text: Player.time; horizontal-stretch: 1; } Small { text: Player.length; horizontal-alignment: right; } } }
+                HorizontalLayout {
+                    alignment: center; spacing: 10px;
+                    VerticalLayout { alignment: center; IconBtn { size: 42px; icon: Icons.shuffle; name: @tr("Shuffle"); on: Player.shuffle; clicked => { Player.run("shuffle"); } } }
+                    VerticalLayout { alignment: center; IconBtn { size: 46px; icon-size: 30px; icon: Icons.skip-previous; name: @tr("Previous"); keys: "Shift+P"; enabled: Player.has-previous; clicked => { Player.run("previous"); } } }
+                    Rectangle { width: 62px; height: 62px; Rectangle { border-radius: 31px; background: Theme.brand; } Press { name: Player.playing ? @tr("Pause") : @tr("Play"); radius: 31px; clicked => { Player.run("toggle"); } } Icon { source: Player.playing ? Icons.pause : Icons.play; size: 34px; tint: Theme.on-accent; } }
+                    VerticalLayout { alignment: center; IconBtn { size: 46px; icon-size: 30px; icon: Icons.skip-next; name: @tr("Next"); keys: "Shift+N"; enabled: Player.has-next; clicked => { Player.run("next"); } } }
+                    VerticalLayout { alignment: center; IconBtn { size: 42px; icon: Player.repeat == "one" ? Icons.repeat-one : Icons.repeat; name: @tr("Repeat"); on: Player.repeat != ""; clicked => { Player.run("repeat"); } } }
+                }
+                HorizontalLayout {
+                    alignment: center; spacing: 6px;
+                    IconBtn { icon: Icons.download; name: @tr("Download"); keys: "Ctrl+D"; clicked => { App.run("song-download", ""); } }
+                    IconBtn { icon: Icons.playlist-add; name: @tr("Save to a playlist"); clicked => { App.run("song-playlist", ""); } }
+                    IconBtn { icon: Icons.volume-up; name: @tr("Mute"); on: Player.muted; clicked => { Player.run("mute"); } }
+                    VerticalLayout { alignment: center; Slider { width: 100px; name: @tr("Volume"); value: Player.muted ? 0 : Player.volume / 1.5; moved(v) => { Player.set-volume(v * 1.5); } } }
+                    mo := IconBtn { icon: Icons.more-vert; name: @tr("More"); clicked => { Player.menu("more", mo.absolute-position.x, mo.absolute-position.y); } }
+                }
+            }
+            Rectangle {
+                x: root.two ? root.width * 0.46 + 60px : 8px;
+                y: root.two ? 22px : lft.height + 24px;
+                width: root.two ? root.width - self.x - 22px : root.width - 16px;
+                height: root.two ? root.height - 40px : root.rh * Song.queue.length + 60px;
+                HorizontalLayout { y: 0; height: 40px * Theme.scale; padding-left: 8px; Heading { text: Song.title == "" ? @tr("Playing next") : Song.title; horizontal-stretch: 1; } Small { text: Player.queue; } VerticalLayout { alignment: center; IconBtn { icon: Icons.playlist-add; name: @tr("Save the queue as a playlist"); clicked => { App.run("queue-save", ""); } } } }
+                q := Scroll {
+                    y: 46px * Theme.scale; height: parent.height - self.y;
+                    bar: root.two;
+                    content: root.rh * Song.queue.length;
+                    at <=> Song.at;
+                    property <int> first: root.two ? clamp(floor(-self.at / root.rh), 0, max(0, Song.queue.length - 1)) : 0;
+                    for k in root.two ? min(Song.queue.length - q.first, ceil(q.page / root.rh) + 2) : Song.queue.length: Rectangle {
+                        property <int> i: q.first + k;
+                        y: i * root.rh; height: root.rh; width: q.width - 14px; x: 0;
+                        Row { y: 0; height: root.rh - 4px; x: 22px; width: parent.width - 22px; c: Song.queue[i]; list: "music-queue"; index: i; focused: gf.has-focus; }
+                        if gt.pressed: Rectangle { y: clamp(gt.mouse-y - parent.height / 2, -i * root.rh, (Song.queue.length - 1 - i) * root.rh); border-radius: 8px; background: Theme.accent.with-alpha(30%); border-width: 1px; border-color: Theme.accent; }
+                        Icon { x: 2px; source: Icons.sort; size: 16px; tint: Theme.dim; }
+                        gt := TouchArea { x: 0; width: 22px; mouse-cursor: grab; pointer-event(e) => { if (e.kind == PointerEventKind.up) { Song.move(i, clamp(round((self.mouse-y - parent.height / 2) / root.rh) + i, 0, Song.queue.length - 1)); } } }
+                        gf := FocusScope { x: 0; width: 22px; focus-on-click: false; key-pressed(e) => { if (e.text == Key.UpArrow && i > 0) { Song.move(i, i - 1); return accept; } if (e.text == Key.DownArrow && i < Song.queue.length - 1) { Song.move(i, i + 1); return accept; } if (e.text == Key.Return) { Cards.open("music-queue", i); return accept; } reject } }
+                    }
+                }
+            }
+        }
+    }
+}

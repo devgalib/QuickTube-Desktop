@@ -1,0 +1,289 @@
+import { Theme, App, Hand } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Icon, Label, Small, Heading, Title, Press, IconBtn, Btn, Chip, Notice, Bar, Field, Look, Scroll, Check, Shelf } from "widgets.slint";
+import { ChipData, HeadButton } from "list-page.slint";
+
+export struct Item {
+    id: string,
+    title: string,
+    status: string,
+    /// done, running, waiting, paused, failed, finishing, missing
+    state: string,
+    progress: float,
+    speed: string,
+    size: string,
+    date: string,
+    badge: string,
+    song: bool,
+    picture: image,
+    picked: bool,
+    main: string,
+}
+
+export global Dl {
+    in property <bool> panel;
+    in property <int> running;
+    in property <float> total;
+    in property <string> speed;
+    in property <bool> drop-hint;
+    in property <[Item]> active;
+    in property <[Item]> items;
+    in property <int> count;
+    in property <string> title;
+    in property <string> line;
+    in property <[ChipData]> chips;
+    in property <[HeadButton]> buttons;
+    in property <string> kind: "downloads";
+    in property <string> sort: "date";
+    in property <bool> down: true;
+    in property <bool> grid;
+    in-out property <string> find;
+    in property <string> state: "ready";
+    in property <image> note-icon;
+    in property <string> note-title;
+    in property <string> note-text;
+    in property <string> note-button;
+    in property <int> picked;
+    in-out property <length> at;
+    callback chip(int);
+    callback search(string);
+    callback order(string);
+    callback open(string);
+    callback act(string, string);
+    callback menu(string, length, length);
+    callback pick(string, bool);
+}
+
+/// The one button that fits what the download is doing.
+component MainAct {
+    in property <Item> i;
+    in property <bool> tab: true;
+    width: 34px * Theme.scale;
+    IconBtn {
+        y: (parent.height - self.height) / 2;
+        icon: root.i.main == "pause" ? Icons.pause : root.i.main == "resume" ? Icons.download : root.i.main == "retry" ? Icons.refresh : root.i.main == "restore" ? Icons.restore : root.i.main == "again" ? Icons.download : Icons.play;
+        name: root.i.main == "pause" ? @tr("Pause") : root.i.main == "resume" ? @tr("Continue") : root.i.main == "retry" ? @tr("Try again") : root.i.main == "restore" ? @tr("Put back") : root.i.main == "again" ? @tr("Download again") : @tr("Play");
+        clicked => { Dl.act(root.i.main, root.i.id); }
+    }
+}
+
+component Thumb inherits Rectangle {
+    in property <Item> i;
+    in property <bool> badge: true;
+    clip: true;
+    border-radius: 7px;
+    background: Theme.field;
+    if root.i.picture.width == 0: Icon { source: root.i.song ? Icons.music-note : Icons.movie; tint: Theme.dim; size: min(26px, root.height * 0.5); }
+    Image { width: 100%; height: 100%; source: root.i.picture; image-fit: cover; }
+    if root.i.badge != "" && root.badge: Rectangle { x: root.width - self.width - 4px; y: root.height - self.height - 4px; width: t.preferred-width + 8px; height: t.preferred-height + 2px; border-radius: 4px; background: #000000C8; t := Text { text: root.i.badge; color: white; font-size: 10.5px; font-weight: 700; } }
+}
+component DlRow inherits Rectangle {
+    in property <Item> i;
+    in property <int> n;
+    in property <bool> wide;
+    in property <bool> focused;
+    property <bool> busy: i.state == "running" || i.state == "finishing" || i.state == "waiting" || i.state == "paused";
+    property <bool> hover: p.hover;
+    border-radius: Theme.r-card;
+    background: i.picked ? Theme.select : hover ? Theme.hover : transparent;
+    border-width: focused ? 2px : 0;
+    border-color: Theme.accent-text;
+    p := Press {
+        shade: false; tab: false;
+        name: root.i.title + ", " + root.i.status;
+        clicked => { if (Dl.picked > 0) { Dl.pick(root.i.id, false); } else { Dl.open(root.i.id); } }
+        menu(x, y) => { Dl.menu(root.i.id, x, y); }
+    }
+    HorizontalLayout {
+        padding: 7px; padding-left: 8px; padding-right: 6px;
+        spacing: 12px;
+        if root.hover || Dl.picked > 0: VerticalLayout { width: 20px * Theme.scale; alignment: center; Check { on: root.i.picked; tab: false; name: @tr("Select"); clicked => { Dl.pick(root.i.id, false); } } }
+        if !(root.hover || Dl.picked > 0) && root.wide: Rectangle { width: 20px * Theme.scale; }
+        Thumb { i: root.i; width: root.i.song ? self.height : self.height * 16 / 9; }
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            horizontal-stretch: 1;
+            min-width: 60px;
+            Label { text: root.i.title; font-size: Theme.f13; font-weight: 600; }
+            HorizontalLayout {
+                spacing: 6px;
+                if root.i.state == "failed": VerticalLayout { alignment: center; Icon { source: Icons.error; size: 14px; tint: Theme.bad; } }
+                if root.i.state == "done": VerticalLayout { alignment: center; Icon { source: Icons.check-circle; size: 14px; tint: Theme.good; } }
+                Small { text: root.i.status + (!root.wide && root.i.size != "" ? "  ·  " + root.i.size : ""); color: root.i.state == "failed" ? Theme.bad : Theme.dim; horizontal-stretch: 1; }
+            }
+            if root.busy: Bar { value: root.i.progress; fill: root.i.state == "paused" || root.i.state == "waiting" ? Theme.dim : Theme.accent; }
+        }
+        if root.wide: Small { width: 92px * Theme.scale; text: root.i.speed; horizontal-alignment: right; }
+        if root.wide: Small { width: 84px * Theme.scale; text: root.i.size; horizontal-alignment: right; }
+        if root.wide: Small { width: 104px * Theme.scale; text: root.i.date; horizontal-alignment: right; }
+        MainAct { i: root.i; tab: false; }
+        VerticalLayout { alignment: center; m := IconBtn { icon: Icons.more-vert; name: @tr("More"); clicked => { Dl.menu(root.i.id, m.absolute-position.x, m.absolute-position.y + m.height); } } }
+    }
+}
+component DlTile inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    in property <Item> i;
+    in property <bool> focused;
+    property <bool> busy: i.state == "running" || i.state == "finishing" || i.state == "waiting" || i.state == "paused";
+    Rectangle { x: -6px; y: -6px; width: root.width + 12px; height: root.height + 6px; border-radius: Theme.r-panel; background: root.i.picked ? Theme.select : p.hover ? Theme.hover : transparent; border-width: root.focused ? 2px : 0; border-color: Theme.accent-text; }
+    p := Press { shade: false; tab: false; name: root.i.title + ", " + root.i.status; clicked => { if (Dl.picked > 0) { Dl.pick(root.i.id, false); } else { Dl.open(root.i.id); } } menu(x, y) => { Dl.menu(root.i.id, x, y); } }
+    Thumb { y: 0; height: root.width * 9 / 16; i: root.i; border-radius: Theme.r-card; }
+    if p.hover || Dl.picked > 0: Check { x: 8px; y: 8px; on: root.i.picked; tab: false; name: @tr("Select"); clicked => { Dl.pick(root.i.id, false); } }
+    if busy: Bar { x: 6px; y: root.width * 9 / 16 - 9px; width: root.width - 12px; value: root.i.progress; }
+    Label { x: 0; y: root.width * 9 / 16 + 6px; height: 36px * Theme.scale; width: root.width - 34px * Theme.scale; text: root.i.title; wrap: word-wrap; max-lines: 2; font-size: Theme.f13; font-weight: 600; vertical-alignment: top; }
+    Small { x: 0; y: root.width * 9 / 16 + 6px + 38px * Theme.scale; width: root.width; text: root.i.status + (root.i.size == "" ? "" : "  ·  " + root.i.size); color: root.i.state == "failed" ? Theme.bad : Theme.dim; }
+    m := IconBtn { x: root.width - self.width; y: root.width * 9 / 16 + 3px; size: 30px * Theme.scale; icon: Icons.more-vert; name: @tr("More"); clicked => { Dl.menu(root.i.id, m.absolute-position.x, m.absolute-position.y + m.height); } }
+}
+component Col {
+    in property <string> text;
+    in property <string> key;
+    in property <bool> right: true;
+    height: 30px * Theme.scale;
+    HorizontalLayout {
+        alignment: root.right ? end : start;
+        spacing: 2px;
+        Small { text: root.text; font-weight: 700; color: Dl.sort == root.key ? Theme.text : Theme.dim; }
+        if Dl.sort == root.key: VerticalLayout { alignment: center; Icon { source: Icons.expand-more; size: 15px; tint: Theme.text; transform-rotation: Dl.down ? 0deg : 180deg; } }
+    }
+    Press { name: @tr("Sort by {}", root.text); radius: 6px; clicked => { Dl.order(root.key); } }
+}
+
+export component DownloadsPage inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    private property <length> side: root.width < 640px ? 10px : 22px;
+    private property <bool> wide: root.width > 760px;
+    private property <int> current;
+    private property <length> inner: root.width - 2 * side;
+    private property <int> cols: Dl.grid ? max(1, floor((inner + 18px) / 248px)) : 1;
+    private property <length> cw: (inner - (cols - 1) * 18px) / cols;
+    private property <length> rh: Dl.grid ? cw * 9 / 16 + 84px * Theme.scale : 66px * Theme.scale;
+    private property <int> rows: ceil(Dl.count / cols);
+    private property <int> first: clamp(floor((-s.at - 6px) / rh), 0, max(0, rows - 1));
+    private property <int> shown: min(rows, ceil(s.page / rh) + 2);
+    function show(i: int) {
+        current = clamp(i, 0, max(0, Dl.count - 1));
+        if (6px + floor(current / cols) * rh < -s.at) { s.to(floor(current / cols) * rh); }
+        if ((floor(current / cols) + 1) * rh > -s.at + s.page) { s.to((floor(current / cols) + 1) * rh - s.page + 10px); }
+    }
+    VerticalLayout {
+        padding-top: 18px;
+        HorizontalLayout {
+            padding-left: root.side + 4px; padding-right: root.side;
+            spacing: 8px;
+            VerticalLayout { alignment: center; horizontal-stretch: 1; Title { text: Dl.title; } if Dl.line != "": Small { text: Dl.line; } }
+            if root.width > 560px: VerticalLayout { alignment: center; Field { width: min(260px, root.width * 0.3); icon: Icons.search; hint: @tr("Search downloads"); clearable: true; text <=> Dl.find; edited(t) => { Dl.search(t); } } }
+            for b in Dl.buttons: VerticalLayout { alignment: center; Btn { text: root.wide ? b.text : ""; tip: b.text; icon: b.icon; look: b.main ? Look.primary : Look.normal; clicked => { App.run(b.action, ""); } } }
+            VerticalLayout { alignment: center; IconBtn { icon: Dl.grid ? Icons.sort : Icons.apps; name: Dl.grid ? @tr("Show as a list") : @tr("Show as tiles"); clicked => { App.run("dl-grid", ""); } } }
+        }
+        if Dl.chips.length > 0: Rectangle { height: 46px * Theme.scale; Shelf { x: root.side + 4px; width: parent.width - 2 * root.side; y: 10px; height: 30px * Theme.scale; content: cl.preferred-width; cl := HorizontalLayout { x: 0; width: self.preferred-width; spacing: 8px; for c[i] in Dl.chips: Chip { text: c.text; on: c.on; clicked => { Dl.chip(i); } } } } }
+        if root.width <= 560px: HorizontalLayout { padding: 10px; padding-bottom: 0px; Field { icon: Icons.search; hint: @tr("Search downloads"); clearable: true; text <=> Dl.find; edited(t) => { Dl.search(t); } } }
+        if root.wide && !Dl.grid && Dl.count > 0: HorizontalLayout {
+            padding-left: root.side + 8px; padding-right: root.side + 6px; padding-top: 8px;
+            spacing: 12px;
+            Rectangle { width: 20px * Theme.scale; }
+            Col { horizontal-stretch: 1; text: @tr("Name"); key: "name"; right: false; }
+            Small { width: 92px * Theme.scale; text: @tr("Speed"); horizontal-alignment: right; font-weight: 700; }
+            Col { width: 84px * Theme.scale; text: @tr("Size"); key: "size"; }
+            Col { width: 104px * Theme.scale; text: @tr("Date"); key: "date"; }
+            Rectangle { width: 2 * 34px * Theme.scale + 12px; }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            property <int> grab: Hand.grab;
+            changed grab => { if (Dl.count > 0) { fs.focus(); root.show(root.current); } }
+            fs := FocusScope {
+                focus-on-click: false;
+                key-pressed(e) => {
+                    if (Dl.count == 0 || e.modifiers.alt || e.modifiers.control) { return reject; }
+                    if (e.text == Key.DownArrow) { root.show(min(Dl.count - 1, root.current + root.cols)); return accept; }
+                    if (e.text == Key.UpArrow) { root.show(max(0, root.current - root.cols)); return accept; }
+                    if (e.text == Key.RightArrow && Dl.grid) { root.show(root.current + 1); return accept; }
+                    if (e.text == Key.LeftArrow && Dl.grid) { root.show(root.current - 1); return accept; }
+                    if (e.text == Key.PageDown) { root.show(root.current + root.cols * floor(s.page / root.rh)); return accept; }
+                    if (e.text == Key.PageUp) { root.show(root.current - root.cols * floor(s.page / root.rh)); return accept; }
+                    if (e.text == Key.Home) { root.show(0); return accept; }
+                    if (e.text == Key.End) { root.show(Dl.count - 1); return accept; }
+                    if (e.text == Key.Return) { Dl.open(Dl.items[root.current].id); return accept; }
+                    if (e.text == " ") { Dl.pick(Dl.items[root.current].id, e.modifiers.shift); return accept; }
+                    if (e.text == Key.Delete) { Dl.act("delete", Dl.items[root.current].id); return accept; }
+                    if (e.text == Key.Menu || (e.text == Key.F10 && e.modifiers.shift)) { Dl.menu(Dl.items[root.current].id, root.absolute-position.x + root.side + 60px, s.absolute-position.y + s.at + root.current * root.rh + 40px); return accept; }
+                    reject
+                }
+                s := Scroll {
+                    keys: true;
+                    steps: false;
+                    content: root.rows * root.rh + 90px;
+                    at <=> Dl.at;
+                    Rectangle {
+                        for k in root.shown: Rectangle {
+                            property <int> r: root.first + mod(k - mod(root.first, max(1, root.shown)) + root.shown, max(1, root.shown));
+                            x: root.side; y: 6px + r * root.rh; width: root.inner; height: root.rh;
+                            visible: r < root.rows;
+                            if !Dl.grid: DlRow { y: 0; height: root.rh - 4px; i: Dl.items[r]; wide: root.wide; focused: fs.has-focus && root.current == r; }
+                            if Dl.grid: Rectangle {
+                                for c in root.cols: DlTile { property <int> n: r * root.cols + c; visible: n < Dl.count; x: c * (root.cw + 18px); y: 0; width: root.cw; height: root.rh - 12px; i: Dl.items[n]; focused: fs.has-focus && root.current == n; }
+                            }
+                        }
+                    }
+                }
+            }
+            if Dl.count == 0: Notice { y: min(80px, parent.height * 0.2); height: self.min-height; icon: Dl.note-icon; title: Dl.note-title; text: Dl.note-text; button: Dl.note-button; clicked => { App.run("dl-note", ""); } }
+        }
+    }
+    if Dl.picked > 0: Rectangle {
+        y: root.height - self.height - 16px;
+        width: min(root.width - 20px, l.preferred-width);
+        height: 52px * Theme.scale;
+        border-radius: Theme.r-panel; background: Theme.raised; border-width: 1px; border-color: Theme.line;
+        drop-shadow-blur: 24px; drop-shadow-color: #00000066;
+        TouchArea { }
+        l := HorizontalLayout {
+            padding: 9px; spacing: 6px;
+            Label { text: @tr("{n} selected" | "{n} selected" % Dl.picked); min-width: 90px; horizontal-alignment: center; }
+            if Dl.kind == "downloads": Btn { text: root.wide ? @tr("Play") : ""; tip: @tr("Play"); icon: Icons.play; clicked => { Dl.act("play", "*"); } }
+            if Dl.kind == "downloads": Btn { text: root.wide ? @tr("Pause") : ""; tip: @tr("Pause"); icon: Icons.pause; clicked => { Dl.act("pause", "*"); } }
+            if Dl.kind == "downloads": Btn { text: root.wide ? @tr("Continue") : ""; tip: @tr("Continue"); icon: Icons.download; clicked => { Dl.act("resume", "*"); } }
+            if Dl.kind == "downloads": Btn { text: root.wide ? @tr("Hide in vault") : ""; tip: @tr("Hide in vault"); icon: Icons.lock; clicked => { Dl.act("hide", "*"); } }
+            if Dl.kind == "vault": Btn { text: @tr("Take out"); icon: Icons.lock-open; clicked => { Dl.act("unhide", "*"); } }
+            if Dl.kind == "bin": Btn { text: @tr("Put back"); icon: Icons.restore; clicked => { Dl.act("restore", "*"); } }
+            if Dl.kind == "deleted": Btn { text: @tr("Download again"); icon: Icons.download; clicked => { Dl.act("again", "*"); } }
+            Btn { text: root.wide ? @tr("Delete") : ""; tip: @tr("Delete"); icon: Icons.delete; look: danger; clicked => { Dl.act("delete", "*"); } }
+            IconBtn { icon: Icons.select-all; name: @tr("Select all"); clicked => { Dl.act("all", "*"); } }
+            IconBtn { icon: Icons.close; name: @tr("Clear selection"); clicked => { Dl.act("none", "*"); } }
+        }
+    }
+}
+
+/// The panel on the right: what is being downloaded and what just came in.
+export component DownloadsPanel inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    private property <length> rh: 64px * Theme.scale;
+    Rectangle { background: Theme.side; }
+    Rectangle { x: 0; width: 1px; background: Theme.line; }
+    TouchArea { }
+    VerticalLayout {
+        HorizontalLayout {
+            padding-left: 16px; padding-right: 8px; height: 50px * Theme.scale; spacing: 4px;
+            Heading { text: @tr("Downloads"); horizontal-stretch: 1; }
+            if Dl.running > 0: Small { text: Dl.speed; }
+            VerticalLayout { alignment: center; IconBtn { icon: Icons.open-in-new; name: @tr("All downloads"); clicked => { App.run("go", "downloads"); } } }
+            VerticalLayout { alignment: center; IconBtn { icon: Icons.close; name: @tr("Close"); clicked => { App.run("panel", ""); } } }
+        }
+        if Dl.active.length > 0: Scroll {
+            vertical-stretch: 1;
+            content: Dl.active.length * root.rh + 16px;
+            for i[n] in Dl.active: DlRow { x: 6px; y: n * root.rh; width: root.width - 14px; height: root.rh - 4px; i: i; }
+        }
+        if Dl.active.length == 0: Notice { vertical-stretch: 1; icon: Icons.download; title: @tr("Nothing here yet"); text: @tr("Paste a video's link at the top, or press Download on a video."); }
+    }
+}

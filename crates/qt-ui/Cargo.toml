@@ -1,0 +1,20 @@
+[package]
+name = "qt-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "QuickTube's screens, apart from the app so that they are only built again when they change"
+build = "build.rs"
+# Slint's generated code has unsafe parts of its own; ours has none.
+[features]
+# While developing: screens are read from their files when the app starts, no compiling (see AGENTS.md).
+live = ["slint/live-preview"]
+[dependencies]
+slint = { version = "1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-femtovg", "accessibility", "unstable-winit-030"] }
+[build-dependencies]
+slint-build = "1.19.1"
+
+# The generated interface code is not ours to lint.
+[lints.rust]
+unsafe_code = "allow"

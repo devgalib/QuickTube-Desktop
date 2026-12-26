@@ -1,0 +1,22 @@
+[package]
+name = "qt-extract"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+[lints]
+workspace = true
+[dependencies]
+qt-model.workspace = true
+qt-common.workspace = true
+qt-net.workspace = true
+qt-youtube.workspace = true
+serde_json.workspace = true
+regex.workspace = true
+log.workspace = true
+tokio.workspace = true
+futures-util.workspace = true
+sha2.workspace = true
+base64.workspace = true
+url.workspace = true
+tempfile.workspace = true

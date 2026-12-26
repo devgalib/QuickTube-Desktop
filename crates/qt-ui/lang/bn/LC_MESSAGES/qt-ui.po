@@ -1,0 +1,4003 @@
+# Bengali. scripts/words.py lists what is missing and checks this file.
+msgid ""
+msgstr ""
+"Language: bn\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n==0 || n==1);\n"
+
+#: app.slint
+msgid "Home"
+msgstr "হোম"
+
+#: app.slint
+msgid "Music"
+msgstr "গান"
+
+#: app.slint
+msgid "Subscriptions"
+msgstr "সাবস্ক্রিপশন"
+
+#: app.slint
+msgid "Downloads"
+msgstr "ডাউনলোড"
+
+#: app.slint
+msgid "Playlists"
+msgstr "প্লেলিস্ট"
+
+#: app.slint
+msgid "Watch later"
+msgstr "পরে দেখব"
+
+#: app.slint
+msgid "History"
+msgstr "হিস্ট্রি"
+
+#: app.slint
+msgid "Tools"
+msgstr "টুলস"
+
+#: app.slint
+msgid "Menu"
+msgstr "মেনু"
+
+#: app.slint
+msgid "Show or hide names"
+msgstr "নাম দেখান বা লুকান"
+
+#: app.slint
+msgid "Back"
+msgstr "পেছনে"
+
+#: app.slint
+msgid "Forward"
+msgstr "সামনে"
+
+#: app.slint
+msgid "Search or paste a link"
+msgstr "খুঁজুন বা লিংক দিন"
+
+#: app.slint
+msgid "Search, or paste a link…"
+msgstr "খুঁজুন, বা লিংক পেস্ট করুন…"
+
+#: app.slint
+msgid "Search, or paste a link"
+msgstr "খুঁজুন, বা লিংক পেস্ট করুন"
+
+#: app.slint
+msgid "Downloads, {} running"
+msgstr "ডাউনলোড, {}টি চলছে"
+
+#: app.slint
+msgid "Settings"
+msgstr "সেটিংস"
+
+#: app.slint
+msgid "Remove from search history"
+msgstr "সার্চ হিস্ট্রি থেকে সরান"
+
+#: app.slint
+msgid "Drop a link or a .txt file here"
+msgstr "লিংক বা .txt ফাইল এখানে ছাড়ুন"
+
+#: cards.slint
+msgid "Play"
+msgstr "চালান"
+
+#: cards.slint
+msgid "Download"
+msgstr "ডাউনলোড"
+
+#: cards.slint
+msgid "Select"
+msgstr "বাছাই করুন"
+
+#: cards.slint
+msgid "More"
+msgstr "আরও"
+
+#: cards.slint
+msgid "See all"
+msgstr "সব দেখুন"
+
+#: downloads.slint
+msgid "Pause"
+msgstr "থামান"
+
+#: downloads.slint
+msgid "Continue"
+msgstr "চালিয়ে যান"
+
+#: downloads.slint
+msgid "Try again"
+msgstr "আবার চেষ্টা করুন"
+
+#: downloads.slint
+msgid "Put back"
+msgstr "ফিরিয়ে আনুন"
+
+#: downloads.slint
+msgid "Download again"
+msgstr "আবার ডাউনলোড করুন"
+
+#: downloads.slint
+msgid "Sort by {}"
+msgstr "{} অনুযায়ী সাজান"
+
+#: downloads.slint
+msgid "Search downloads"
+msgstr "ডাউনলোডে খুঁজুন"
+
+#: downloads.slint
+msgid "Show as a list"
+msgstr "তালিকা আকারে দেখুন"
+
+#: downloads.slint
+msgid "Show as tiles"
+msgstr "টাইল আকারে দেখুন"
+
+#: downloads.slint
+msgid "Name"
+msgstr "নাম"
+
+#: downloads.slint
+msgid "Speed"
+msgstr "গতি"
+
+#: downloads.slint
+msgid "Size"
+msgstr "সাইজ"
+
+#: downloads.slint
+msgid "Date"
+msgstr "তারিখ"
+
+#: downloads.slint
+msgid "{n} selected"
+msgid_plural "{n} selected"
+msgstr[0] "{n}টি বাছাই করা"
+msgstr[1] "{n}টি বাছাই করা"
+
+#: downloads.slint
+msgid "Hide in vault"
+msgstr "ভল্টে লুকান"
+
+#: downloads.slint
+msgid "Take out"
+msgstr "বের করুন"
+
+#: downloads.slint
+msgid "Delete"
+msgstr "মুছুন"
+
+#: downloads.slint
+msgid "Select all"
+msgstr "সব বাছাই করুন"
+
+#: downloads.slint
+msgid "Clear selection"
+msgstr "বাছাই বাতিল"
+
+#: downloads.slint
+msgid "All downloads"
+msgstr "সব ডাউনলোড"
+
+#: downloads.slint
+msgid "Close"
+msgstr "বন্ধ করুন"
+
+#: downloads.slint
+msgid "Nothing here yet"
+msgstr "এখানে এখনো কিছু নেই"
+
+#: downloads.slint
+msgid "Paste a video's link at the top, or press Download on a video."
+msgstr "ওপরে ভিডিওর লিংক পেস্ট করুন, বা কোনো ভিডিওতে ডাউনলোড চাপুন।"
+
+#: editor.slint
+msgid "Save"
+msgstr "সেভ করুন"
+
+#: home.slint
+msgid "Copied link from {}"
+msgstr "{} থেকে কপি করা লিংক"
+
+#: home.slint
+msgid "Open"
+msgstr "খুলুন"
+
+#: home.slint
+msgid "Open this link"
+msgstr "লিংকটি খুলুন"
+
+#: home.slint
+msgid "Download this link"
+msgstr "লিংকটি ডাউনলোড করুন"
+
+#: home.slint
+msgid "Not now"
+msgstr "এখন না"
+
+#: home.slint
+msgid "What do you want to watch or save?"
+msgstr "কী দেখতে বা সেভ করতে চান?"
+
+#: home.slint
+msgid "Search above, or paste a video's link from YouTube, TikTok, Instagram, Facebook and 1800 more sites."
+msgstr "ওপরে খুঁজুন, অথবা YouTube, TikTok, Instagram, Facebook-সহ আরও 1800 সাইটের ভিডিওর লিংক পেস্ট করুন।"
+
+#: home.slint
+msgid "Continue watching"
+msgstr "যেখানে থেমেছিলেন"
+
+#: home.slint
+msgid "Recommended for you"
+msgstr "আপনার জন্য"
+
+#: home.slint
+msgid "Recently downloaded"
+msgstr "সম্প্রতি ডাউনলোড করা"
+
+#: home.slint
+msgid "Do more with QuickTube"
+msgstr "QuickTube দিয়ে আরও কিছু"
+
+#: home.slint
+msgid "Our games"
+msgstr "আমাদের গেম"
+
+#: list-page.slint
+msgid "Open downloads"
+msgstr "ডাউনলোড খুলুন"
+
+#: list-page.slint
+msgid "Save to playlist"
+msgstr "প্লেলিস্টে সেভ করুন"
+
+#: list-page.slint
+msgid "Copy links"
+msgstr "লিংকগুলো কপি করুন"
+
+#: list-page.slint
+msgid "Remove"
+msgstr "সরান"
+
+#: media.slint
+msgid "Open with another program"
+msgstr "অন্য প্রোগ্রামে খুলুন"
+
+#: media.slint
+msgid "Full screen"
+msgstr "ফুল স্ক্রিন"
+
+#: music.slint
+msgid "Shuffle"
+msgstr "এলোমেলো চালান"
+
+#: music.slint
+msgid "Previous"
+msgstr "আগেরটি"
+
+#: music.slint
+msgid "Next"
+msgstr "পরেরটি"
+
+#: music.slint
+msgid "Repeat"
+msgstr "বারবার চালান"
+
+#: music.slint
+msgid "Save to a playlist"
+msgstr "প্লেলিস্টে সেভ করুন"
+
+#: music.slint
+msgid "Mute"
+msgstr "শব্দ বন্ধ করুন"
+
+#: music.slint
+msgid "Volume"
+msgstr "ভলিউম"
+
+#: music.slint
+msgid "Playing next"
+msgstr "এরপর চলবে"
+
+#: music.slint
+msgid "Save the queue as a playlist"
+msgstr "এই তালিকা প্লেলিস্ট হিসেবে সেভ করুন"
+
+#: plain.slint
+msgid "Links, one per line"
+msgstr "লিংক, প্রতি লাইনে একটি"
+
+#: plain.slint
+msgid "Open a .txt file"
+msgstr ".txt ফাইল খুলুন"
+
+#: plain.slint
+msgid "Clear"
+msgstr "মুছে ফেলুন"
+
+#: plain.slint
+msgid "Folder name"
+msgstr "ফোল্ডারের নাম"
+
+#: plain.slint
+msgid "e.g. Workout songs"
+msgstr "যেমন: ব্যায়ামের গান"
+
+#: player.slint
+msgid "Position"
+msgstr "কোথায় আছেন"
+
+#: player.slint
+msgid "Next video in {}"
+msgstr "পরের ভিডিও {} সেকেন্ডে"
+
+#: player.slint
+msgid "Play now"
+msgstr "এখনই চালান"
+
+#: player.slint
+msgid "Cancel"
+msgstr "বাতিল"
+
+#: player.slint
+msgid "Back to the big window"
+msgstr "বড় উইন্ডোতে ফিরুন"
+
+#: player.slint
+msgid "Leave full screen"
+msgstr "ফুল স্ক্রিন থেকে বের হন"
+
+#: player.slint
+msgid "Sound on"
+msgstr "শব্দ চালু করুন"
+
+#: player.slint
+msgid "LIVE"
+msgstr "লাইভ"
+
+#: player.slint
+msgid "Videos in this folder"
+msgstr "এই ফোল্ডারের ভিডিও"
+
+#: player.slint
+msgid "Captions"
+msgstr "ক্যাপশন"
+
+#: player.slint
+msgid "Quality"
+msgstr "কোয়ালিটি"
+
+#: player.slint
+msgid "More options"
+msgstr "আরও অপশন"
+
+#: player.slint
+msgid "Small window"
+msgstr "ছোট উইন্ডো"
+
+#: player.slint
+msgid "Wide view"
+msgstr "চওড়া ভিউ"
+
+#: player.slint
+msgid "Open the player"
+msgstr "প্লেয়ার খুলুন"
+
+#: player.slint
+msgid "Stop and close"
+msgstr "থামিয়ে বন্ধ করুন"
+
+#: settings.slint
+msgid "This is how captions look"
+msgstr "ক্যাপশন দেখতে এমন হবে"
+
+#: settings.slint
+msgid "Search settings"
+msgstr "সেটিংসে খুঁজুন"
+
+#: settings.slint
+msgid "No setting found"
+msgstr "কোনো সেটিং পাওয়া যায়নি"
+
+#: settings.slint
+msgid "Try another word."
+msgstr "অন্য শব্দ দিয়ে খুঁজুন।"
+
+#: settings.slint
+msgid "Welcome to QuickTube"
+msgstr "QuickTube-এ স্বাগতম"
+
+#: settings.slint
+msgid "Watch, listen and download. No account, no advertising."
+msgstr "দেখুন, শুনুন, ডাউনলোড করুন। অ্যাকাউন্ট লাগবে না, বিজ্ঞাপনও নেই।"
+
+#: settings.slint
+msgid "Start"
+msgstr "শুরু"
+
+#: sheet.slint
+msgid "End"
+msgstr "শেষ"
+
+#: sheet.slint
+msgid "Choose what to save"
+msgstr "কী সেভ করবেন বেছে নিন"
+
+#: sheet.slint
+msgid "Already downloaded"
+msgstr "আগেই ডাউনলোড করা আছে"
+
+#: sheet.slint
+msgid "Looking for the video…"
+msgstr "ভিডিও খোঁজা হচ্ছে…"
+
+#: sheet.slint
+msgid "Hide technical details"
+msgstr "কারিগরি তথ্য লুকান"
+
+#: sheet.slint
+msgid "Technical details"
+msgstr "কারিগরি তথ্য"
+
+#: sheet.slint
+msgid "Copy"
+msgstr "কপি করুন"
+
+#: sheet.slint
+msgid "Fewer formats"
+msgstr "কম ফরম্যাট"
+
+#: sheet.slint
+msgid "All formats"
+msgstr "সব ফরম্যাট"
+
+#: sheet.slint
+msgid "Make one video from the photos and the music"
+msgstr "ছবি আর গান দিয়ে একটি ভিডিও বানান"
+
+#: sheet.slint
+msgid "Make a video"
+msgstr "ভিডিও বানান"
+
+#: sheet.slint
+msgid "Only a part"
+msgstr "শুধু একটি অংশ"
+
+#: sheet.slint
+msgid "Whole video"
+msgstr "পুরো ভিডিও"
+
+#: sheet.slint
+msgid "Download later"
+msgstr "পরে ডাউনলোড"
+
+#: sheet.slint
+msgid "Extras"
+msgstr "বাড়তি অপশন"
+
+#: sheet.slint
+msgid "Sound languages (all go into one file)"
+msgstr "অডিওর ভাষা (সব এক ফাইলে থাকবে)"
+
+#: sheet.slint
+msgid "Put the captions inside the video"
+msgstr "ক্যাপশন ভিডিওর ভেতরে রাখুন"
+
+#: sheet.slint
+msgid "Captions inside"
+msgstr "ভেতরে ক্যাপশন"
+
+#: sheet.slint
+msgid "Save the picture beside the file"
+msgstr "ফাইলের পাশে ছবিও সেভ করুন"
+
+#: sheet.slint
+msgid "Save the picture"
+msgstr "ছবি সেভ করুন"
+
+#: video.slint
+msgid "Show less"
+msgstr "কম দেখান"
+
+#: video.slint
+msgid "Show more"
+msgstr "আরও দেখান"
+
+#: video.slint
+msgid "Comments"
+msgstr "কমেন্ট"
+
+#: video.slint
+msgid "Loading…"
+msgstr "লোড হচ্ছে…"
+
+#: video.slint
+msgid "Hide replies"
+msgstr "উত্তর লুকান"
+
+#: video.slint
+msgid "Subscribed"
+msgstr "সাবস্ক্রাইব করা"
+
+#: video.slint
+msgid "Subscribe"
+msgstr "সাবস্ক্রাইব"
+
+#: video.slint
+msgid "Saved"
+msgstr "সেভ করা"
+
+#: video.slint
+msgid "Show in folder"
+msgstr "ফোল্ডারে দেখুন"
+
+#: video.slint
+msgid "Share"
+msgstr "শেয়ার"
+
+#: video.slint
+msgid "Copy this video's link"
+msgstr "ভিডিওর লিংক কপি করুন"
+
+#: video.slint
+msgid "Listen"
+msgstr "শুনুন"
+
+#: video.slint
+msgid "Only the sound, without the picture"
+msgstr "ছবি ছাড়া শুধু অডিও"
+
+#: video.slint
+msgid "Save the sound"
+msgstr "অডিও সেভ করুন"
+
+#: video.slint
+msgid "Make a sound file from this video"
+msgstr "এই ভিডিও থেকে অডিও ফাইল বানান"
+
+#: video.slint
+msgid "Chapters"
+msgstr "চ্যাপ্টার"
+
+#: video.slint
+msgid "In this folder"
+msgstr "এই ফোল্ডারে"
+
+#: video.slint
+msgid "Up next"
+msgstr "এরপর"
+
+#: video.slint
+msgid "Autoplay"
+msgstr "অটোপ্লে"
+
+#: video.slint
+msgid "Play the next video by itself"
+msgstr "পরের ভিডিও নিজে থেকে চলবে"
+
+#: widgets.slint
+msgid "Show the previous ones"
+msgstr "আগেরগুলো দেখুন"
+
+#: actions.rs
+msgid "Quit now?"
+msgstr "এখনই বন্ধ করবেন?"
+
+#: actions.rs
+msgid "A download is running. It stops, and goes on when you open QuickTube again."
+msgstr "একটি ডাউনলোড চলছে। এখন থামবে, আবার QuickTube খুললে বাকিটা চলবে।"
+
+#: actions.rs
+msgid "{} downloads are running. They stop, and go on when you open QuickTube again."
+msgstr "{}টি ডাউনলোড চলছে। এখন থামবে, আবার QuickTube খুললে বাকিটা চলবে।"
+
+#: actions.rs
+msgid "Quit"
+msgstr "বন্ধ করুন"
+
+#: actions.rs
+msgid "This file can't be read."
+msgstr "ফাইলটি পড়া যাচ্ছে না।"
+
+#: actions.rs
+msgid "QuickTube can't open this file."
+msgstr "QuickTube এই ফাইল খুলতে পারে না।"
+
+#: actions.rs
+#: actions.rs
+msgid "Your browser didn't open."
+msgstr "আপনার ব্রাউজার খোলেনি।"
+
+#: actions.rs
+msgid "Link copied"
+msgstr "লিংক কপি হয়েছে"
+
+#: actions.rs
+msgid "The clipboard can't be used here."
+msgstr "এখানে ক্লিপবোর্ড ব্যবহার করা যাচ্ছে না।"
+
+#: actions.rs
+msgid "Play next"
+msgstr "এরপর চালান"
+
+#: actions.rs
+msgid "Remove from Watch later"
+msgstr "পরে দেখব থেকে সরান"
+
+#: actions.rs
+msgid "Go to the channel"
+msgstr "চ্যানেলে যান"
+
+#: actions.rs
+msgid "Copy link"
+msgstr "লিংক কপি করুন"
+
+#: actions.rs
+msgid "Open in the browser"
+msgstr "ব্রাউজারে খুলুন"
+
+#: actions.rs
+msgid "Remove from history"
+msgstr "হিস্ট্রি থেকে সরান"
+
+#: actions.rs
+msgid "Remove from this list"
+msgstr "এই তালিকা থেকে সরান"
+
+#: actions.rs
+msgid "Move up"
+msgstr "ওপরে নিন"
+
+#: actions.rs
+msgid "Move down"
+msgstr "নিচে নিন"
+
+#: actions.rs
+msgid "Move to the top"
+msgstr "সবার ওপরে নিন"
+
+#: actions.rs
+msgid "Remove from this playlist"
+msgstr "এই প্লেলিস্ট থেকে সরান"
+
+#: actions.rs
+msgid "Rename"
+msgstr "নাম বদলান"
+
+#: actions.rs
+msgid "Rename the playlist"
+msgstr "প্লেলিস্টের নাম বদলান"
+
+#: actions.rs
+msgid "Give it a name."
+msgstr "একটি নাম দিন।"
+
+#: actions.rs
+msgid "Delete “{}”?"
+msgstr "“{}” মুছবেন?"
+
+#: actions.rs
+msgid "Only the list goes away. Downloaded files stay."
+msgstr "শুধু তালিকাটি মুছবে। ডাউনলোড করা ফাইল থাকবে।"
+
+#: actions.rs
+msgid "Nothing to download here."
+msgstr "এখানে ডাউনলোড করার কিছু নেই।"
+
+#: actions.rs
+msgid "Download 1 video"
+msgstr "1টি ভিডিও ডাউনলোড করুন"
+
+#: actions.rs
+msgid "Download {} videos"
+msgstr "{}টি ভিডিও ডাউনলোড করুন"
+
+#: actions.rs
+msgid "They go into a folder named “{}”."
+msgstr "এগুলো “{}” নামের ফোল্ডারে যাবে।"
+
+#: actions.rs
+msgid "Choose a quality."
+msgstr "কোয়ালিটি বেছে নিন।"
+
+#: actions.rs
+msgid "Downloads aren't ready yet."
+msgstr "ডাউনলোড এখনো তৈরি হয়নি।"
+
+#: actions.rs
+msgid "1 link is being looked up"
+msgstr "1টি লিংক দেখা হচ্ছে"
+
+#: actions.rs
+msgid "{} links are being looked up"
+msgstr "{}টি লিংক দেখা হচ্ছে"
+
+#: actions.rs
+msgid "Show"
+msgstr "দেখুন"
+
+#: actions.rs
+msgid "Clear the watch history?"
+msgstr "দেখার হিস্ট্রি মুছবেন?"
+
+#: actions.rs
+msgid "Also forgets where you stopped in every video."
+msgstr "কোন ভিডিও কোথায় থেমেছিল, তা-ও মুছে যাবে।"
+
+#: actions.rs
+msgid "Clear all"
+msgstr "সব মুছুন"
+
+#: actions.rs
+msgid "All videos of a profile"
+msgstr "প্রোফাইলের সব ভিডিও"
+
+#: actions.rs
+msgid "Paste the link of a TikTok, Instagram or Facebook profile."
+msgstr "TikTok, Instagram বা Facebook প্রোফাইলের লিংক পেস্ট করুন।"
+
+#: actions.rs
+msgid "Show videos"
+msgstr "ভিডিও দেখুন"
+
+#: actions.rs
+msgid "https://www.tiktok.com/@name"
+msgstr "https://www.tiktok.com/@name"
+
+#: actions.rs
+msgid "That's no profile link."
+msgstr "এটি প্রোফাইলের লিংক নয়।"
+
+#: actions.rs
+msgid "Copy all links"
+msgstr "সব লিংক কপি করুন"
+
+#: app.rs
+msgid "Downloads can't start: {}"
+msgstr "ডাউনলোড শুরু করা যাচ্ছে না: {}"
+
+#: cards.rs
+msgid "{} subscribers"
+msgstr "{} সাবস্ক্রাইবার"
+
+#: cards.rs
+msgid "1 video"
+msgstr "1টি ভিডিও"
+
+#: cards.rs
+msgid "{} videos"
+msgstr "{}টি ভিডিও"
+
+#: cards.rs
+msgid "Playlist"
+msgstr "প্লেলিস্ট"
+
+#: downloads.rs
+msgid "{} left"
+msgstr "{} বাকি"
+
+#: downloads.rs
+msgid "Photo"
+msgstr "ছবি"
+
+#: downloads.rs
+msgid "Video"
+msgstr "ভিডিও"
+
+#: downloads.rs
+msgid "The file is gone"
+msgstr "ফাইলটি আর নেই"
+
+#: downloads.rs
+msgid "{} so far"
+msgstr "{} হয়েছে"
+
+#: downloads.rs
+msgid "Finishing…"
+msgstr "শেষ হচ্ছে…"
+
+#: downloads.rs
+msgid "Starts at {}"
+msgstr "শুরু হবে {}"
+
+#: downloads.rs
+msgid "Waiting…"
+msgstr "অপেক্ষায়…"
+
+#: downloads.rs
+msgid "Waiting for the internet"
+msgstr "ইন্টারনেটের অপেক্ষায়"
+
+#: downloads.rs
+msgid "Paused  ·  {}"
+msgstr "থেমে আছে  ·  {}"
+
+#: downloads.rs
+msgid "Gone for good in 1 day"
+msgstr "1 দিন পর একেবারে মুছে যাবে"
+
+#: downloads.rs
+msgid "Gone for good in {} days"
+msgstr "{} দিন পর একেবারে মুছে যাবে"
+
+#: downloads.rs
+msgid "Deleted downloads"
+msgstr "মুছে ফেলা ডাউনলোড"
+
+#: downloads.rs
+msgid "Files that are gone. “Download again” gets them with fresh links."
+msgstr "যেসব ফাইল আর নেই। “আবার ডাউনলোড করুন” চাপলে নতুন লিংকে আবার নামবে।"
+
+#: downloads.rs
+msgid "Clear list"
+msgstr "তালিকা মুছুন"
+
+#: downloads.rs
+msgid "1 file"
+msgstr "1টি ফাইল"
+
+#: downloads.rs
+msgid "{} files"
+msgstr "{}টি ফাইল"
+
+#: downloads.rs
+msgid "Recycle bin"
+msgstr "রিসাইকেল বিন"
+
+#: downloads.rs
+msgid "Files stay here for 30 days."
+msgstr "ফাইল এখানে 30 দিন থাকে।"
+
+#: downloads.rs
+msgid "Empty"
+msgstr "খালি করুন"
+
+#: downloads.rs
+msgid "Vault"
+msgstr "ভল্ট"
+
+#: downloads.rs
+msgid "Hidden from file managers and galleries, not encrypted."
+msgstr "ফাইল ম্যানেজার আর গ্যালারি থেকে লুকানো, তবে এনক্রিপ্ট করা নয়।"
+
+#: downloads.rs
+msgid "Change PIN"
+msgstr "PIN বদলান"
+
+#: downloads.rs
+msgid "Lock"
+msgstr "লক করুন"
+
+#: downloads.rs
+msgid "Pause all"
+msgstr "সব থামান"
+
+#: downloads.rs
+msgid "Continue all"
+msgstr "সব চালিয়ে যান"
+
+#: downloads.rs
+msgid "Open folder"
+msgstr "ফোল্ডার খুলুন"
+
+#: downloads.rs
+msgid "Nothing with that name"
+msgstr "এই নামে কিছু নেই"
+
+#: downloads.rs
+msgid "The recycle bin is empty"
+msgstr "রিসাইকেল বিন খালি"
+
+#: downloads.rs
+msgid "Files you delete wait here for 30 days."
+msgstr "মুছে ফেলা ফাইল এখানে 30 দিন থাকে।"
+
+#: downloads.rs
+msgid "Nothing here"
+msgstr "এখানে কিছু নেই"
+
+#: downloads.rs
+msgid "Files deleted for good, or outside the app, are listed here so you can get them again."
+msgstr "একেবারে মুছে ফেলা বা অ্যাপের বাইরে থেকে মোছা ফাইল এখানে দেখা যায়, যাতে আবার নামাতে পারেন।"
+
+#: downloads.rs
+msgid "The vault is locked"
+msgstr "ভল্ট লক করা"
+
+#: downloads.rs
+msgid "Your PIN opens it."
+msgstr "আপনার PIN দিয়ে খুলুন।"
+
+#: downloads.rs
+msgid "Nothing hidden"
+msgstr "কিছু লুকানো নেই"
+
+#: downloads.rs
+msgid "Right-click a download and choose “Hide in vault”. The file moves into the app's own folder. It is hidden, not encrypted."
+msgstr "কোনো ডাউনলোডে রাইট-ক্লিক করে “ভল্টে লুকান” বেছে নিন। ফাইলটি অ্যাপের নিজের ফোল্ডারে চলে যাবে। এটি লুকানো থাকে, এনক্রিপ্ট হয় না।"
+
+#: downloads.rs
+msgid "Nothing failed"
+msgstr "কিছুই ব্যর্থ হয়নি"
+
+#: downloads.rs
+msgid "Nothing is downloading"
+msgstr "কিছু ডাউনলোড হচ্ছে না"
+
+#: downloads.rs
+msgid "Nothing downloaded yet"
+msgstr "এখনো কিছু ডাউনলোড করা হয়নি"
+
+#: downloads.rs
+msgid "Paste a video's link at the top, or press Download on any video."
+msgstr "ওপরে ভিডিওর লিংক পেস্ট করুন, বা যেকোনো ভিডিওতে ডাউনলোড চাপুন।"
+
+#: downloads.rs
+msgid "Find videos"
+msgstr "ভিডিও খুঁজুন"
+
+#: downloads.rs
+msgid "Put it back first, then it can be played."
+msgstr "আগে ফিরিয়ে আনুন, তারপর চালানো যাবে।"
+
+#: downloads.rs
+msgid "This file is gone."
+msgstr "ফাইলটি আর নেই।"
+
+#: downloads.rs
+msgid "Delete for good?"
+msgstr "একেবারে মুছবেন?"
+
+#: downloads.rs
+msgid "1 file is removed from the disk. This can't be undone."
+msgstr "1টি ফাইল ডিস্ক থেকে মুছে যাবে। আর ফেরানো যাবে না।"
+
+#: downloads.rs
+msgid "{} files are removed from the disk. This can't be undone."
+msgstr "{}টি ফাইল ডিস্ক থেকে মুছে যাবে। আর ফেরানো যাবে না।"
+
+#: downloads.rs
+msgid "Moved to the recycle bin"
+msgstr "রিসাইকেল বিনে গেছে"
+
+#: downloads.rs
+msgid "{} moved to the recycle bin"
+msgstr "{}টি রিসাইকেল বিনে গেছে"
+
+#: downloads.rs
+msgid "Undo"
+msgstr "ফিরিয়ে আনুন"
+
+#: downloads.rs
+msgid "Hidden in the vault"
+msgstr "ভল্টে লুকানো হয়েছে"
+
+#: downloads.rs
+msgid "Back in your downloads"
+msgstr "ডাউনলোডে ফিরে এসেছে"
+
+#: downloads.rs
+msgid "Getting 1 file again"
+msgstr "1টি ফাইল আবার নামানো হচ্ছে"
+
+#: downloads.rs
+msgid "Getting {} files again"
+msgstr "{}টি ফাইল আবার নামানো হচ্ছে"
+
+#: downloads.rs
+msgid "{} couldn't be found any more"
+msgstr "{}টি আর পাওয়া যায়নি"
+
+#: downloads.rs
+msgid "Delete for good"
+msgstr "একেবারে মুছুন"
+
+#: downloads.rs
+msgid "Go to the video's page"
+msgstr "ভিডিওর পেজে যান"
+
+#: downloads.rs
+msgid "What went wrong"
+msgstr "কী সমস্যা হয়েছে"
+
+#: downloads.rs
+msgid "OK"
+msgstr "ঠিক আছে"
+
+#: downloads.rs
+msgid "Take out of the vault"
+msgstr "ভল্ট থেকে বের করুন"
+
+#: downloads.rs
+msgid "Move to the recycle bin"
+msgstr "রিসাইকেল বিনে পাঠান"
+
+#: downloads.rs
+msgid "Cancel download"
+msgstr "ডাউনলোড বাতিল করুন"
+
+#: downloads.rs
+msgid "Rename the file"
+msgstr "ফাইলের নাম বদলান"
+
+#: downloads.rs
+msgid "Your PIN"
+msgstr "আপনার PIN"
+
+#: downloads.rs
+msgid "PIN"
+msgstr "PIN"
+
+#: downloads.rs
+msgid "That's not the PIN."
+msgstr "PIN ঠিক নেই।"
+
+#: downloads.rs
+msgid "Choose a PIN for the vault"
+msgstr "ভল্টের জন্য PIN দিন"
+
+#: downloads.rs
+msgid "Files in the vault move into the app's own folder. They are hidden, not encrypted: someone who knows where to look can still find them. A forgotten PIN can't be shown again."
+msgstr "ভল্টের ফাইল অ্যাপের নিজের ফোল্ডারে চলে যায়। এগুলো লুকানো থাকে, এনক্রিপ্ট হয় না: কোথায় খুঁজতে হবে জানলে যে কেউ পেতে পারে। PIN ভুলে গেলে আর দেখা যাবে না।"
+
+#: downloads.rs
+msgid "4 to 12 digits"
+msgstr "4 থেকে 12 সংখ্যা"
+
+#: downloads.rs
+msgid "Once more"
+msgstr "আরেকবার"
+
+#: downloads.rs
+msgid "Use 4 to 12 digits."
+msgstr "4 থেকে 12টি সংখ্যা দিন।"
+
+#: downloads.rs
+msgid "The two aren't the same."
+msgstr "দুটি মেলেনি।"
+
+#: downloads.rs
+msgid "That didn't work. Try again."
+msgstr "কাজ হয়নি। আবার চেষ্টা করুন।"
+
+#: downloads.rs
+msgid "Look for files in the folder"
+msgstr "ফোল্ডারে ফাইল খুঁজুন"
+
+#: downloads.rs
+msgid "{} new files found, {} are gone"
+msgstr "{}টি নতুন ফাইল পাওয়া গেছে, {}টি আর নেই"
+
+#: downloads.rs
+msgid "Bulk downloads"
+msgstr "বাল্ক ডাউনলোড"
+
+#: downloads.rs
+msgid "Clear this list?"
+msgstr "তালিকাটি মুছবেন?"
+
+#: downloads.rs
+msgid "Only the list goes away; the files are gone already."
+msgstr "শুধু তালিকাটি মুছবে; ফাইলগুলো আগেই নেই।"
+
+#: downloads.rs
+msgid "The PIN is changed"
+msgstr "PIN বদলানো হয়েছে"
+
+#: downloads.rs
+msgid "Downloaded: {}"
+msgstr "ডাউনলোড হয়েছে: {}"
+
+#: downloads.rs
+msgid "A download failed"
+msgstr "একটি ডাউনলোড ব্যর্থ হয়েছে"
+
+#: downloads.rs
+msgid "Downloaded"
+msgstr "ডাউনলোড হয়েছে"
+
+#: downloads.rs
+msgid "Download failed"
+msgstr "ডাউনলোড ব্যর্থ হয়েছে"
+
+#: home.rs
+msgid "Puzzle"
+msgstr "পাজল"
+
+#: home.rs
+msgid "Bulk download"
+msgstr "বাল্ক ডাউনলোড"
+
+#: home.rs
+msgid "Many links at once"
+msgstr "একসাথে অনেক লিংক"
+
+#: home.rs
+msgid "Profile videos"
+msgstr "প্রোফাইলের ভিডিও"
+
+#: home.rs
+msgid "Everything one person posted"
+msgstr "একজনের পোস্ট করা সবকিছু"
+
+#: home.rs
+msgid "Music to MP3"
+msgstr "গান থেকে MP3"
+
+#: home.rs
+msgid "Find a song and keep it"
+msgstr "গান খুঁজে রেখে দিন"
+
+#: home.rs
+msgid "How to"
+msgstr "কীভাবে করবেন"
+
+#: home.rs
+msgid "Step by step, for each site"
+msgstr "প্রতিটি সাইটের জন্য ধাপে ধাপে"
+
+#: home.rs
+msgid "New videos, without an account"
+msgstr "অ্যাকাউন্ট ছাড়াই নতুন ভিডিও"
+
+#: home.rs
+msgid "Your own lists of videos and songs"
+msgstr "ভিডিও আর গানের নিজের তালিকা"
+
+#: home.rs
+msgid "Watch history"
+msgstr "দেখার হিস্ট্রি"
+
+#: home.rs
+msgid "Go on where you stopped"
+msgstr "যেখানে থেমেছিলেন সেখান থেকে শুরু"
+
+#: home.rs
+msgid "Sites"
+msgstr "সাইট"
+
+#: home.rs
+msgid "The sites you use"
+msgstr "যেসব সাইট ব্যবহার করেন"
+
+#: home.rs
+msgid "Files behind a PIN"
+msgstr "PIN দিয়ে লুকানো ফাইল"
+
+#: home.rs
+msgid "Deleted files, for 30 days"
+msgstr "মোছা ফাইল, 30 দিন পর্যন্ত"
+
+#: home.rs
+msgid "Download them again"
+msgstr "আবার ডাউনলোড করুন"
+
+#: home.rs
+msgid "Storage"
+msgstr "স্টোরেজ"
+
+#: home.rs
+msgid "What takes up space"
+msgstr "কোথায় কত জায়গা লাগছে"
+
+#: home.rs
+msgid "Made by the same people"
+msgstr "একই নির্মাতাদের তৈরি"
+
+#: home.rs
+msgid "About"
+msgstr "পরিচিতি"
+
+#: home.rs
+msgid "Version, licences, feedback"
+msgstr "ভার্সন, লাইসেন্স, মতামত"
+
+#: keys.rs
+msgid "Open the link you copied"
+msgstr "কপি করা লিংক খুলুন"
+
+#: keys.rs
+msgid "Download this video"
+msgstr "ভিডিওটি ডাউনলোড করুন"
+
+#: keys.rs
+msgid "Back and forward"
+msgstr "পেছনে ও সামনে"
+
+#: keys.rs
+msgid "Play or pause"
+msgstr "চালান বা থামান"
+
+#: keys.rs
+msgid "5 seconds back or forward"
+msgstr "5 সেকেন্ড পেছনে বা সামনে"
+
+#: keys.rs
+msgid "10 seconds back or forward"
+msgstr "10 সেকেন্ড পেছনে বা সামনে"
+
+#: keys.rs
+msgid "Slower or faster"
+msgstr "ধীরে বা দ্রুত"
+
+#: keys.rs
+msgid "Jump to a part of the video"
+msgstr "ভিডিওর কোনো অংশে যান"
+
+#: keys.rs
+msgid "Next or previous"
+msgstr "পরেরটি বা আগেরটি"
+
+#: keys.rs
+msgid "Close, or go back"
+msgstr "বন্ধ করুন বা পেছনে যান"
+
+#: keys.rs
+msgid "Keyboard shortcuts"
+msgstr "কীবোর্ড শর্টকাট"
+
+#: lists.rs
+msgid "Today"
+msgstr "আজ"
+
+#: lists.rs
+msgid "Yesterday"
+msgstr "গতকাল"
+
+#: lists.rs
+msgid "This didn't load"
+msgstr "এটি লোড হয়নি"
+
+#: lists.rs
+msgid "Nothing found"
+msgstr "কিছু পাওয়া যায়নি"
+
+#: lists.rs
+msgid "Try other words, or another filter."
+msgstr "অন্য শব্দ বা অন্য ফিল্টার দিয়ে খুঁজুন।"
+
+#: lists.rs
+msgid "Made by the people behind QuickTube. They open in the Play Store."
+msgstr "QuickTube-এর নির্মাতাদের তৈরি। Play Store-এ খুলবে।"
+
+#: lists.rs
+msgid "No videos yet"
+msgstr "এখনো কোনো ভিডিও নেই"
+
+#: lists.rs
+msgid "This channel doesn't say anything about itself."
+msgstr "চ্যানেলটি নিজের সম্পর্কে কিছু লেখেনি।"
+
+#: lists.rs
+msgid "Play all"
+msgstr "সব চালান"
+
+#: lists.rs
+msgid "Download all"
+msgstr "সব ডাউনলোড করুন"
+
+#: lists.rs
+msgid "This playlist is empty"
+msgstr "প্লেলিস্টটি খালি"
+
+#: lists.rs
+msgid "No subscriptions yet"
+msgstr "এখনো কোনো সাবস্ক্রিপশন নেই"
+
+#: lists.rs
+msgid "Open a channel and click Subscribe. No account is needed; the list stays on this computer."
+msgstr "কোনো চ্যানেল খুলে সাবস্ক্রাইব চাপুন। অ্যাকাউন্ট লাগবে না; তালিকা এই কম্পিউটারেই থাকে।"
+
+#: lists.rs
+msgid "Find channels"
+msgstr "চ্যানেল খুঁজুন"
+
+#: lists.rs
+msgid "1 channel, kept on this computer"
+msgstr "1টি চ্যানেল, এই কম্পিউটারেই রাখা"
+
+#: lists.rs
+msgid "{} channels, kept on this computer"
+msgstr "{}টি চ্যানেল, এই কম্পিউটারেই রাখা"
+
+#: lists.rs
+msgid "New playlist"
+msgstr "নতুন প্লেলিস্ট"
+
+#: lists.rs
+msgid "Import"
+msgstr "ইমপোর্ট"
+
+#: lists.rs
+msgid "1 song"
+msgstr "1টি গান"
+
+#: lists.rs
+msgid "{} songs"
+msgstr "{}টি গান"
+
+#: lists.rs
+msgid "No playlists yet"
+msgstr "এখনো কোনো প্লেলিস্ট নেই"
+
+#: lists.rs
+msgid "Make one here, import one from YouTube or SoundCloud, or use “Save to playlist” on any video."
+msgstr "এখানে নতুন বানান, YouTube বা SoundCloud থেকে ইমপোর্ট করুন, অথবা যেকোনো ভিডিওতে “প্লেলিস্টে সেভ করুন” চাপুন।"
+
+#: lists.rs
+msgid "This playlist was deleted"
+msgstr "প্লেলিস্টটি মুছে ফেলা হয়েছে"
+
+#: lists.rs
+msgid "Nothing in here yet"
+msgstr "এখানে এখনো কিছু নেই"
+
+#: lists.rs
+msgid "Use “Save to playlist” on a video or song."
+msgstr "কোনো ভিডিও বা গানে “প্লেলিস্টে সেভ করুন” চাপুন।"
+
+#: lists.rs
+msgid "Find music"
+msgstr "গান খুঁজুন"
+
+#: lists.rs
+msgid "Nothing saved yet"
+msgstr "এখনো কিছু সেভ করা হয়নি"
+
+#: lists.rs
+msgid "Click “Watch later” on a video and it waits here."
+msgstr "ভিডিওতে “পরে দেখব” চাপলে সেটি এখানে থাকবে।"
+
+#: lists.rs
+msgid "Only on this computer"
+msgstr "শুধু এই কম্পিউটারে"
+
+#: lists.rs
+msgid "The history is turned off in Settings."
+msgstr "সেটিংসে হিস্ট্রি বন্ধ করা আছে।"
+
+#: lists.rs
+msgid "What you play shows up here, so you can go on where you stopped."
+msgstr "যা চালান তা এখানে থাকে, যাতে যেখানে থেমেছিলেন সেখান থেকে আবার দেখতে পারেন।"
+
+#: lists.rs
+msgid "Nothing watched yet"
+msgstr "এখনো কিছু দেখা হয়নি"
+
+#: lists.rs
+msgid "Find a song"
+msgstr "গান খুঁজুন"
+
+#: lists.rs
+msgid "Your playlists"
+msgstr "আপনার প্লেলিস্ট"
+
+#: lists.rs
+msgid "No videos to see"
+msgstr "দেখার মতো ভিডিও নেই"
+
+#: lists.rs
+msgid "The profile may be private, or it only shows its videos to people who are signed in. Sign in with the browser of this app, then open the profile here again."
+msgstr "প্রোফাইলটি প্রাইভেট হতে পারে, অথবা শুধু সাইন-ইন করা মানুষদের ভিডিও দেখায়। এই অ্যাপের ব্রাউজারে সাইন ইন করে এখানে আবার প্রোফাইলটি খুলুন।"
+
+#: lists.rs
+msgid "That's no profile link"
+msgstr "এটি প্রোফাইলের লিংক নয়"
+
+#: lists.rs
+msgid "Try another"
+msgstr "অন্যটি দেখুন"
+
+#: lists.rs
+msgid "{} profile. Choose what to download, or take everything."
+msgstr "{} প্রোফাইল। কী নামাবেন বেছে নিন, বা সবই নিন।"
+
+#: lists.rs
+msgid "{} videos. Click the ones you want, or take everything."
+msgstr "{}টি ভিডিও। যেগুলো চান ক্লিক করুন, বা সবই নিন।"
+
+#: lists.rs
+msgid "Unsubscribed from {}"
+msgstr "{} আনসাবস্ক্রাইব করা হয়েছে"
+
+#: lists.rs
+msgid "Subscribed to {}"
+msgstr "{} সাবস্ক্রাইব করা হয়েছে"
+
+#: lists.rs
+msgid "{} and {} more"
+msgstr "{} এবং আরও {}টি"
+
+#: lists.rs
+msgid "New video from {}"
+msgstr "{} থেকে নতুন ভিডিও"
+
+#: lists.rs
+msgid "New music playlist"
+msgstr "নতুন গানের প্লেলিস্ট"
+
+#: lists.rs
+msgid "Create"
+msgstr "তৈরি করুন"
+
+#: lists.rs
+msgid "Already in “{}”"
+msgstr "“{}”-এ আগেই আছে"
+
+#: lists.rs
+msgid "Saved to “{}”"
+msgstr "“{}”-এ সেভ হয়েছে"
+
+#: lists.rs
+msgid "+ New playlist"
+msgstr "+ নতুন প্লেলিস্ট"
+
+#: lists.rs
+msgid "Import a playlist"
+msgstr "প্লেলিস্ট ইমপোর্ট করুন"
+
+#: lists.rs
+msgid "Paste the link of a YouTube, YouTube Music or SoundCloud playlist."
+msgstr "YouTube, YouTube Music বা SoundCloud প্লেলিস্টের লিংক পেস্ট করুন।"
+
+#: lists.rs
+msgid "Playlist link"
+msgstr "প্লেলিস্টের লিংক"
+
+#: lists.rs
+msgid "That's no link."
+msgstr "এটি লিংক নয়।"
+
+#: lists.rs
+msgid "That's no playlist link."
+msgstr "এটি প্লেলিস্টের লিংক নয়।"
+
+#: lists.rs
+msgid "Reading the playlist…"
+msgstr "প্লেলিস্ট পড়া হচ্ছে…"
+
+#: lists.rs
+msgid "This playlist is empty or private."
+msgstr "প্লেলিস্টটি খালি বা প্রাইভেট।"
+
+#: lists.rs
+msgid "Imported playlist"
+msgstr "ইমপোর্ট করা প্লেলিস্ট"
+
+#: lists.rs
+msgid "Saved “{}”: {}"
+msgstr "“{}” সেভ হয়েছে: {}"
+
+#: lists.rs
+msgid "Removed from Watch later"
+msgstr "পরে দেখব থেকে সরানো হয়েছে"
+
+#: lists.rs
+msgid "Saved to Watch later"
+msgstr "পরে দেখব-তে সেভ হয়েছে"
+
+#: lists.rs
+msgid "New videos"
+msgstr "নতুন ভিডিও"
+
+#: lists.rs
+msgid "Channels"
+msgstr "চ্যানেল"
+
+#: lists.rs
+msgid "Videos"
+msgstr "ভিডিও"
+
+#: plain.rs
+msgid "Looking at the link…"
+msgstr "লিংক দেখা হচ্ছে…"
+
+#: plain.rs
+msgid "Not downloaded"
+msgstr "ডাউনলোড হয়নি"
+
+#: plain.rs
+msgid "Paused"
+msgstr "থেমে আছে"
+
+#: plain.rs
+msgid "Downloading  ·  {} %"
+msgstr "ডাউনলোড হচ্ছে  ·  {} %"
+
+#: plain.rs
+msgid "Deleted"
+msgstr "মুছে ফেলা হয়েছে"
+
+#: plain.rs
+msgid "Open {} and find the video"
+msgstr "{} খুলে ভিডিওটি বের করুন"
+
+#: plain.rs
+msgid "In your browser or on your phone"
+msgstr "আপনার ব্রাউজারে বা ফোনে"
+
+#: plain.rs
+msgid "Copy its link"
+msgstr "লিংক কপি করুন"
+
+#: plain.rs
+msgid "Come back here"
+msgstr "এখানে ফিরে আসুন"
+
+#: plain.rs
+msgid "QuickTube offers the copied link by itself. Or paste it at the top with Ctrl+V."
+msgstr "কপি করা লিংক QuickTube নিজেই ধরে ফেলে। নয়তো Ctrl+V চেপে ওপরে পেস্ট করুন।"
+
+#: plain.rs
+msgid "Choose the quality and press Download"
+msgstr "কোয়ালিটি বেছে ডাউনলোড চাপুন"
+
+#: plain.rs
+msgid "The file is in Downloads as soon as it is finished."
+msgstr "শেষ হলেই ফাইলটি ডাউনলোডে পাবেন।"
+
+#: plain.rs
+msgid "Search at the top, or paste a link"
+msgstr "ওপরে খুঁজুন, বা লিংক পেস্ট করুন"
+
+#: plain.rs
+msgid "Videos, shorts, playlists, channels and music work."
+msgstr "ভিডিও, শর্টস, প্লেলিস্ট, চ্যানেল আর গান, সবই চলে।"
+
+#: plain.rs
+msgid "Click a video to watch it"
+msgstr "দেখতে ভিডিওতে ক্লিক করুন"
+
+#: plain.rs
+msgid "There is no advertising. Subscribe to channels without an account."
+msgstr "কোনো বিজ্ঞাপন নেই। অ্যাকাউন্ট ছাড়াই চ্যানেল সাবস্ক্রাইব করুন।"
+
+#: plain.rs
+msgid "Press Download"
+msgstr "ডাউনলোড চাপুন"
+
+#: plain.rs
+msgid "Choose a quality, only the sound, or only a part of the video."
+msgstr "কোয়ালিটি বেছে নিন, চাইলে শুধু অডিও বা ভিডিওর একটি অংশ।"
+
+#: plain.rs
+msgid "Find it in Downloads"
+msgstr "ডাউনলোডে পেয়ে যাবেন"
+
+#: plain.rs
+msgid "It plays there without the internet."
+msgstr "সেখানে ইন্টারনেট ছাড়াই চলে।"
+
+#: plain.rs
+msgid "Press Share under the video, then “Copy link”."
+msgstr "ভিডিওর নিচে Share চাপুন, তারপর “Copy link”।"
+
+#: plain.rs
+msgid "Press the three dots on the post, then “Copy link”. Private posts need the browser of this app."
+msgstr "পোস্টের তিনটি ডট চাপুন, তারপর “Copy link”। প্রাইভেট পোস্টের জন্য এই অ্যাপের ব্রাউজার লাগবে।"
+
+#: plain.rs
+msgid "Press the arrow beside the video, then “Copy link”. The video comes without the watermark where TikTok offers it."
+msgstr "ভিডিওর পাশের তীর চিহ্ন চাপুন, তারপর “Copy link”। TikTok দিলে ভিডিওটি ওয়াটারমার্ক ছাড়া আসে।"
+
+#: plain.rs
+msgid "Press Share under the post, then “Copy link”."
+msgstr "পোস্টের নিচে Share চাপুন, তারপর “Copy link”।"
+
+#: plain.rs
+msgid "any site with a video"
+msgstr "ভিডিও আছে এমন যেকোনো সাইট"
+
+#: plain.rs
+msgid "Copy the address of the page. More than a thousand sites work: Vimeo, Dailymotion, SoundCloud, Reddit, Twitch and others."
+msgstr "পেজের ঠিকানা কপি করুন। এক হাজারের বেশি সাইট চলে: Vimeo, Dailymotion, SoundCloud, Reddit, Twitch এবং আরও অনেক।"
+
+#: plain.rs
+msgid "Open Tools, then Bulk download"
+msgstr "টুলস খুলে বাল্ক ডাউনলোডে যান"
+
+#: plain.rs
+msgid "Paste hundreds of links, one per line, or open a text file."
+msgstr "প্রতি লাইনে একটি করে শত শত লিংক পেস্ট করুন, বা টেক্সট ফাইল খুলুন।"
+
+#: plain.rs
+msgid "Choose one quality for all of them"
+msgstr "সবগুলোর জন্য একটি কোয়ালিটি বেছে নিন"
+
+#: plain.rs
+msgid "They are saved in a folder of their own."
+msgstr "এগুলো আলাদা একটি ফোল্ডারে সেভ হয়।"
+
+#: plain.rs
+msgid "Links you have already are left out. It goes on where it stopped when you close the app."
+msgstr "যেগুলো আগেই আছে সেগুলো বাদ যায়। অ্যাপ বন্ধ করলে যেখানে থেমেছিল সেখান থেকে আবার চলে।"
+
+#: plain.rs
+msgid "For everything one person posted"
+msgstr "একজনের পোস্ট করা সবকিছুর জন্য"
+
+#: plain.rs
+msgid "Use Profile videos and paste the link of their profile."
+msgstr "প্রোফাইলের ভিডিও খুলে তার প্রোফাইলের লিংক পেস্ট করুন।"
+
+#: plain.rs
+msgid "Your own shortcuts. Paste a link from any of them at the top to download."
+msgstr "আপনার নিজের শর্টকাট। যেকোনোটির লিংক ওপরে পেস্ট করলেই ডাউনলোড।"
+
+#: plain.rs
+msgid "Add a site"
+msgstr "সাইট যোগ করুন"
+
+#: plain.rs
+msgid "Many links at once, saved in one folder"
+msgstr "একসাথে অনেক লিংক, এক ফোল্ডারে সেভ"
+
+#: plain.rs
+msgid "{} of {} done"
+msgstr "{} / {} শেষ"
+
+#: plain.rs
+msgid "{} failed"
+msgstr "{}টি ব্যর্থ"
+
+#: plain.rs
+msgid "Your bulk downloads"
+msgstr "আপনার বাল্ক ডাউনলোড"
+
+#: plain.rs
+msgid "How to download"
+msgstr "কীভাবে ডাউনলোড করবেন"
+
+#: plain.rs
+msgid "Version {}  ·  {}"
+msgstr "ভার্সন {}  ·  {}"
+
+#: plain.rs
+msgid "Watch, listen and download, without an account and without advertising. What you watch, search and download stays on this computer.\n\nDownload only what you may keep: your own videos, free works, or with the permission of whoever made them."
+msgstr "দেখুন, শুনুন আর ডাউনলোড করুন, অ্যাকাউন্ট ও বিজ্ঞাপন ছাড়াই। আপনি যা দেখেন, খোঁজেন আর ডাউনলোড করেন তা এই কম্পিউটারেই থাকে।\n\nশুধু সেটাই ডাউনলোড করুন যা রাখার অধিকার আপনার আছে: নিজের ভিডিও, উন্মুক্ত কাজ, অথবা নির্মাতার অনুমতি নিয়ে।"
+
+#: plain.rs
+msgid "Give feedback"
+msgstr "মতামত দিন"
+
+#: plain.rs
+msgid "Website"
+msgstr "ওয়েবসাইট"
+
+#: plain.rs
+msgid "Licences"
+msgstr "লাইসেন্স"
+
+#: plain.rs
+msgid "GPL-3.0, and everything this app is built from"
+msgstr "GPL-3.0, এবং অ্যাপটি যা যা দিয়ে তৈরি"
+
+#: plain.rs
+msgid "Source code"
+msgstr "সোর্স কোড"
+
+#: plain.rs
+msgid "App data"
+msgstr "অ্যাপের ডেটা"
+
+#: plain.rs
+msgid "Log file"
+msgstr "লগ ফাইল"
+
+#: plain.rs
+msgid "Send it along when something doesn't work. It holds no links or titles."
+msgstr "কিছু কাজ না করলে এটি পাঠান। এতে কোনো লিংক বা শিরোনাম থাকে না।"
+
+#: plain.rs
+msgid "QuickTube Desktop is free software under the GNU General Public License, version 3 or later. It comes without any warranty. You may share and change it under the same terms."
+msgstr "QuickTube Desktop মুক্ত সফটওয়্যার, GNU General Public License-এর ভার্সন 3 বা পরবর্তী ভার্সনের অধীনে। এর কোনো ওয়ারেন্টি নেই। একই শর্তে আপনি এটি শেয়ার ও পরিবর্তন করতে পারেন।"
+
+#: plain.rs
+msgid "Read the whole licence"
+msgstr "পুরো লাইসেন্স পড়ুন"
+
+#: plain.rs
+msgid "Largest files"
+msgstr "সবচেয়ে বড় ফাইল"
+
+#: plain.rs
+msgid "No links in that file"
+msgstr "ফাইলটিতে কোনো লিংক নেই"
+
+#: plain.rs
+msgid "1 link added"
+msgstr "1টি লিংক যোগ হয়েছে"
+
+#: plain.rs
+msgid "{} links added"
+msgstr "{}টি লিংক যোগ হয়েছে"
+
+#: plain.rs
+msgid "No links yet"
+msgstr "এখনো কোনো লিংক নেই"
+
+#: plain.rs
+msgid "1 link"
+msgstr "1টি লিংক"
+
+#: plain.rs
+msgid "{} links"
+msgstr "{}টি লিংক"
+
+#: plain.rs
+msgid "Add links to start"
+msgstr "শুরু করতে লিংক দিন"
+
+#: plain.rs
+msgid "Download 1 link"
+msgstr "1টি লিংক ডাউনলোড করুন"
+
+#: plain.rs
+msgid "Download {} links"
+msgstr "{}টি লিংক ডাউনলোড করুন"
+
+#: plain.rs
+msgid "This list was removed"
+msgstr "তালিকাটি সরানো হয়েছে"
+
+#: plain.rs
+msgid "folder “{}”"
+msgstr "ফোল্ডার “{}”"
+
+#: plain.rs
+msgid "Try {} again"
+msgstr "{}টি আবার চেষ্টা করুন"
+
+#: plain.rs
+msgid "No links with this status"
+msgstr "এই অবস্থায় কোনো লিংক নেই"
+
+#: plain.rs
+msgid "Remove this list"
+msgstr "তালিকাটি সরান"
+
+#: plain.rs
+msgid "Remove this list?"
+msgstr "তালিকাটি সরাবেন?"
+
+#: plain.rs
+msgid "Files already downloaded stay in the folder."
+msgstr "ডাউনলোড হওয়া ফাইল ফোল্ডারেই থাকবে।"
+
+#: plain.rs
+msgid "Move left"
+msgstr "বাঁয়ে নিন"
+
+#: plain.rs
+msgid "Move right"
+msgstr "ডানে নিন"
+
+#: plain.rs
+msgid "Add"
+msgstr "যোগ করুন"
+
+#: plain.rs
+msgid "Address, like vimeo.com"
+msgstr "ঠিকানা, যেমন vimeo.com"
+
+#: plain.rs
+msgid "Name (you may leave it empty)"
+msgstr "নাম (খালি রাখলেও চলবে)"
+
+#: plain.rs
+msgid "That's not a web address."
+msgstr "এটি ওয়েব ঠিকানা নয়।"
+
+#: plain.rs
+msgid "This site is there already."
+msgstr "সাইটটি আগেই আছে।"
+
+#: plain.rs
+msgid "Open a list of links"
+msgstr "লিংকের তালিকা খুলুন"
+
+#: plain.rs
+msgid "Text files"
+msgstr "টেক্সট ফাইল"
+
+#: plain.rs
+msgid "Paste some links first."
+msgstr "আগে কিছু লিংক পেস্ট করুন।"
+
+#: playback.rs
+msgid "Nothing to play here."
+msgstr "এখানে চালানোর কিছু নেই।"
+
+#: playback.rs
+msgid "Plays next"
+msgstr "এরপর চলবে"
+
+#: playback.rs
+msgid "The player library (libmpv) isn't there. Settings → Tools says how to get it."
+msgstr "প্লেয়ার লাইব্রেরি (libmpv) নেই। কীভাবে পাবেন তা সেটিংস → টুলস-এ আছে।"
+
+#: playback.rs
+msgid "On this computer"
+msgstr "এই কম্পিউটারে"
+
+#: playback.rs
+msgid "Skipped a song that can't be played"
+msgstr "যে গান চালানো যায় না তা বাদ দেওয়া হয়েছে"
+
+#: playback.rs
+msgid "Open with another player"
+msgstr "অন্য প্লেয়ারে খুলুন"
+
+#: playback.rs
+msgid "This file can't be played. It may be damaged, or not a video at all."
+msgstr "ফাইলটি চালানো যাচ্ছে না। হয়তো নষ্ট, বা আদৌ ভিডিও নয়।"
+
+#: playback.rs
+msgid "Sleep timer: paused. Good night."
+msgstr "স্লিপ টাইমার: থামানো হয়েছে। শুভরাত্রি।"
+
+#: playback.rs
+msgid "Volume {} %"
+msgstr "ভলিউম {} %"
+
+#: playback.rs
+msgid "Sound off"
+msgstr "শব্দ বন্ধ"
+
+#: playback.rs
+msgid "Only the sound now. It costs less power."
+msgstr "এখন শুধু অডিও। এতে বিদ্যুৎ কম লাগে।"
+
+#: playback.rs
+msgid "The picture is back"
+msgstr "ছবি ফিরে এসেছে"
+
+#: playback.rs
+msgid "If other windows cover it: right-click it in the task bar → keep above others."
+msgstr "অন্য উইন্ডোতে ঢেকে গেলে: টাস্ক বারে রাইট-ক্লিক করুন → সবার ওপরে রাখুন।"
+
+#: playback.rs
+msgid "Captions off"
+msgstr "ক্যাপশন বন্ধ"
+
+#: playback.rs
+msgid "Captions on"
+msgstr "ক্যাপশন চালু"
+
+#: playback.rs
+msgid "No captions here"
+msgstr "এখানে ক্যাপশন নেই"
+
+#: playback.rs
+msgid "Captions: {}"
+msgstr "ক্যাপশন: {}"
+
+#: playback.rs
+msgid "Normal"
+msgstr "স্বাভাবিক"
+
+#: playback.rs
+msgid "Automatic ({}p)"
+msgstr "অটো ({}p)"
+
+#: playback.rs
+msgid "Automatic"
+msgstr "অটো"
+
+#: playback.rs
+msgid "Off"
+msgstr "বন্ধ"
+
+#: playback.rs
+msgid "Captions {}"
+msgstr "ক্যাপশন {}"
+
+#: playback.rs
+msgid "automatic"
+msgstr "অটো"
+
+#: playback.rs
+msgid "Open a caption file…"
+msgstr "ক্যাপশন ফাইল খুলুন…"
+
+#: playback.rs
+msgid "Open captions"
+msgstr "ক্যাপশন খুলুন"
+
+#: playback.rs
+msgid "Caption style"
+msgstr "ক্যাপশনের ধরন"
+
+#: playback.rs
+msgid "Sound language"
+msgstr "অডিওর ভাষা"
+
+#: playback.rs
+msgid "Equalizer"
+msgstr "ইকুয়ালাইজার"
+
+#: playback.rs
+msgid "{} min"
+msgstr "{} মি."
+
+#: playback.rs
+msgid "at the end"
+msgstr "শেষে"
+
+#: playback.rs
+msgid "Sleep timer"
+msgstr "স্লিপ টাইমার"
+
+#: playback.rs
+msgid "Picture"
+msgstr "ছবি"
+
+#: playback.rs
+msgid "Listen only"
+msgstr "শুধু শুনুন"
+
+#: playback.rs
+msgid "Show the picture"
+msgstr "ছবি দেখান"
+
+#: playback.rs
+msgid "When a video ends"
+msgstr "ভিডিও শেষ হলে"
+
+#: playback.rs
+msgid "Save the sound as a file"
+msgstr "অডিও ফাইল হিসেবে সেভ করুন"
+
+#: playback.rs
+msgid "Details"
+msgstr "বিস্তারিত"
+
+#: playback.rs
+msgid "Skip sponsors"
+msgstr "স্পনসর বাদ দিন"
+
+#: playback.rs
+msgid "Track {}"
+msgstr "ট্র্যাক {}"
+
+#: playback.rs
+msgid "Set it yourself…"
+msgstr "নিজে ঠিক করুন…"
+
+#: playback.rs
+msgid "{} minutes"
+msgstr "{} মিনিট"
+
+#: playback.rs
+msgid "At the end of this one"
+msgstr "এটি শেষ হলে"
+
+#: playback.rs
+msgid "Another time…"
+msgstr "অন্য সময়…"
+
+#: playback.rs
+msgid "Pause after how many minutes?"
+msgstr "কত মিনিট পর থামবে?"
+
+#: playback.rs
+msgid "Minutes"
+msgstr "মিনিট"
+
+#: playback.rs
+msgid "A number from 1 to 1440."
+msgstr "1 থেকে 1440-এর মধ্যে একটি সংখ্যা।"
+
+#: playback.rs
+msgid "Pauses in {} minutes"
+msgstr "{} মিনিট পর থামবে"
+
+#: playback.rs
+msgid "Whole picture"
+msgstr "পুরো ছবি"
+
+#: playback.rs
+msgid "Fill, cut the edges"
+msgstr "পর্দা ভরে, কিনারা কেটে"
+
+#: playback.rs
+msgid "Stretch"
+msgstr "টেনে বড় করুন"
+
+#: playback.rs
+msgid "No zoom"
+msgstr "জুম নেই"
+
+#: playback.rs
+msgid "Zoom {} (drag to move)"
+msgstr "জুম {} (টেনে সরান)"
+
+#: playback.rs
+msgid "Turn right"
+msgstr "ডানে ঘোরান"
+
+#: settings.rs
+msgid "No limit"
+msgstr "সীমা নেই"
+
+#: settings.rs
+msgid "Changes the sound of everything you play here."
+msgstr "এখানে যা চালান তার সবকিছুর সাউন্ড বদলায়।"
+
+#: settings.rs
+msgid "Playlists, subscriptions, history, saved videos, sites and settings in one file. The phone app's backups work too."
+msgstr "প্লেলিস্ট, সাবস্ক্রিপশন, হিস্ট্রি, সেভ করা ভিডিও, সাইট ও সেটিংস এক ফাইলে। ফোন অ্যাপের ব্যাকআপও চলে।"
+
+#: settings.rs
+msgid "Theme"
+msgstr "থিম"
+
+#: settings.rs
+msgid "Colour"
+msgstr "রং"
+
+#: settings.rs
+msgid "Pure black"
+msgstr "পুরো কালো"
+
+#: settings.rs
+msgid "Black backgrounds in the dark theme"
+msgstr "ডার্ক থিমে কালো ব্যাকগ্রাউন্ড"
+
+#: settings.rs
+msgid "Text size"
+msgstr "লেখার আকার"
+
+#: settings.rs
+msgid "Less movement"
+msgstr "কম নড়াচড়া"
+
+#: settings.rs
+msgid "No sliding and fading"
+msgstr "কোনো অ্যানিমেশন নয়"
+
+#: settings.rs
+msgid "Language"
+msgstr "ভাষা"
+
+#: settings.rs
+msgid "Download folder"
+msgstr "ডাউনলোড ফোল্ডার"
+
+#: settings.rs
+msgid "Change"
+msgstr "বদলান"
+
+#: settings.rs
+msgid "Downloads at the same time"
+msgstr "একসাথে কয়টি ডাউনলোড"
+
+#: settings.rs
+msgid "Speed limit"
+msgstr "গতির সীমা"
+
+#: settings.rs
+msgid "For all downloads together"
+msgstr "সব ডাউনলোড মিলিয়ে"
+
+#: settings.rs
+msgid "Usual quality"
+msgstr "সাধারণ কোয়ালিটি"
+
+#: settings.rs
+msgid "Chosen for you when the download window opens"
+msgstr "ডাউনলোড উইন্ডো খুললে এটিই বাছাই করা থাকবে"
+
+#: settings.rs
+msgid "Save captions"
+msgstr "ক্যাপশন সেভ করুন"
+
+#: settings.rs
+msgid "As a file beside each video"
+msgstr "প্রতিটি ভিডিওর পাশে আলাদা ফাইলে"
+
+#: settings.rs
+msgid "More choices in the download window"
+msgstr "ডাউনলোড উইন্ডোতে আরও অপশন"
+
+#: settings.rs
+msgid "Captions and pictures inside the file, a picture beside it"
+msgstr "ফাইলের ভেতরে ক্যাপশন ও ছবি, পাশে আলাদা ছবি"
+
+#: settings.rs
+msgid "Online videos"
+msgstr "অনলাইন ভিডিও"
+
+#: settings.rs
+msgid "When a downloaded video ends"
+msgstr "ডাউনলোড করা ভিডিও শেষ হলে"
+
+#: settings.rs
+msgid "Arrow keys jump"
+msgstr "তীর চিহ্নের বোতামে কত এগোবে"
+
+#: settings.rs
+msgid "{} seconds"
+msgstr "{} সেকেন্ড"
+
+#: settings.rs
+msgid "Speed while holding"
+msgstr "চেপে ধরলে গতি"
+
+#: settings.rs
+msgid "Hold the mouse button on the video, or the space bar"
+msgstr "ভিডিওতে মাউস বা স্পেস বার চেপে ধরুন"
+
+#: settings.rs
+msgid "Skip sponsored parts"
+msgstr "স্পনসরের অংশ বাদ দিন"
+
+#: settings.rs
+msgid "Asks SponsorBlock which parts of a YouTube video are advertising. It gets the first letters of the video's scrambled id only."
+msgstr "YouTube ভিডিওর কোন অংশ বিজ্ঞাপন, তা SponsorBlock-কে জিজ্ঞেস করে। তারা ভিডিওর এলোমেলো করা আইডির শুধু প্রথম কয়েকটি অক্ষর পায়।"
+
+#: settings.rs
+msgid "Keep playing when minimised"
+msgstr "মিনিমাইজ করলেও চলবে"
+
+#: settings.rs
+msgid "Remember what I watch"
+msgstr "কী দেখি তা মনে রাখবে"
+
+#: settings.rs
+msgid "Show captions by themselves"
+msgstr "ক্যাপশন নিজে থেকে দেখাবে"
+
+#: settings.rs
+msgid "When a file has them in your language"
+msgstr "ফাইলে আপনার ভাষায় থাকলে"
+
+#: settings.rs
+msgid "Own colour"
+msgstr "নিজের রং"
+
+#: settings.rs
+msgid "Bold"
+msgstr "বোল্ড"
+
+#: settings.rs
+msgid "Outline"
+msgstr "আউটলাইন"
+
+#: settings.rs
+msgid "Background"
+msgstr "ব্যাকগ্রাউন্ড"
+
+#: settings.rs
+msgid "Background colour"
+msgstr "ব্যাকগ্রাউন্ডের রং"
+
+#: settings.rs
+msgid "How solid the background is"
+msgstr "ব্যাকগ্রাউন্ড কতটা গাঢ়"
+
+#: settings.rs
+msgid "Height on the screen"
+msgstr "পর্দায় কত উঁচুতে"
+
+#: settings.rs
+msgid "Preset"
+msgstr "প্রিসেট"
+
+#: settings.rs
+msgid "Your own"
+msgstr "নিজের মতো"
+
+#: settings.rs
+msgid "Country for suggestions"
+msgstr "সাজেশনের দেশ"
+
+#: settings.rs
+msgid "Trending videos and music come from there"
+msgstr "ট্রেন্ডিং ভিডিও ও গান সেখান থেকে আসে"
+
+#: settings.rs
+msgid "Suggestions on the home page"
+msgstr "হোম পেজে সাজেশন"
+
+#: settings.rs
+msgid "Tell me when a download ends"
+msgstr "ডাউনলোড শেষ হলে জানাবে"
+
+#: settings.rs
+msgid "When the window isn't in front"
+msgstr "উইন্ডো সামনে না থাকলে"
+
+#: settings.rs
+msgid "Tell me about new videos"
+msgstr "নতুন ভিডিও এলে জানাবে"
+
+#: settings.rs
+msgid "From channels you subscribed to, looked up while the app is open"
+msgstr "সাবস্ক্রাইব করা চ্যানেল থেকে, অ্যাপ খোলা থাকলে দেখা হয়"
+
+#: settings.rs
+msgid "Vault PIN"
+msgstr "ভল্টের PIN"
+
+#: settings.rs
+msgid "A PIN is set"
+msgstr "PIN দেওয়া আছে"
+
+#: settings.rs
+msgid "No PIN yet"
+msgstr "এখনো PIN নেই"
+
+#: settings.rs
+msgid "Choose"
+msgstr "বেছে নিন"
+
+#: settings.rs
+msgid "Pictures and page data"
+msgstr "ছবি ও পেজের ডেটা"
+
+#: settings.rs
+msgid "Unfinished downloads"
+msgstr "অসমাপ্ত ডাউনলোড"
+
+#: settings.rs
+msgid "They go away when a download is finished or cancelled"
+msgstr "ডাউনলোড শেষ বা বাতিল হলে মুছে যায়"
+
+#: settings.rs
+msgid "See what takes the most space"
+msgstr "কোনটি বেশি জায়গা নিচ্ছে দেখুন"
+
+#: settings.rs
+msgid "Files are kept for 30 days"
+msgstr "ফাইল 30 দিন রাখা হয়"
+
+#: settings.rs
+msgid "Save a backup"
+msgstr "ব্যাকআপ সেভ করুন"
+
+#: settings.rs
+msgid "Save…"
+msgstr "সেভ করুন…"
+
+#: settings.rs
+msgid "Restore a backup"
+msgstr "ব্যাকআপ ফিরিয়ে আনুন"
+
+#: settings.rs
+msgid "Adds what is missing. Nothing you have is removed."
+msgstr "যা নেই তা যোগ করে। আপনার কিছুই মোছে না।"
+
+#: settings.rs
+msgid "Open…"
+msgstr "খুলুন…"
+
+#: settings.rs
+msgid "Bring everything from the earlier QuickTube"
+msgstr "আগের QuickTube থেকে সব নিয়ে আসুন"
+
+#: settings.rs
+msgid "Copies its downloads list, playlists, history and subscriptions. The earlier app isn't changed."
+msgstr "ডাউনলোডের তালিকা, প্লেলিস্ট, হিস্ট্রি ও সাবস্ক্রিপশন কপি করে। আগের অ্যাপে কিছু বদলায় না।"
+
+#: settings.rs
+msgid "Looking…"
+msgstr "দেখা হচ্ছে…"
+
+#: settings.rs
+msgid "plays videos and music"
+msgstr "ভিডিও ও গান চালায়"
+
+#: settings.rs
+msgid "Missing. Install “mpv-libs” (Fedora) or “libmpv2” (Debian, Ubuntu)."
+msgstr "নেই। “mpv-libs” (Fedora) বা “libmpv2” (Debian, Ubuntu) ইনস্টল করুন।"
+
+#: settings.rs
+msgid "Player (libmpv)"
+msgstr "প্লেয়ার (libmpv)"
+
+#: settings.rs
+msgid "joins, converts and cuts files"
+msgstr "ফাইল জোড়া দেয়, বদলায় ও কাটে"
+
+#: settings.rs
+msgid "Missing. HD videos, MP3 and cutting need it: install “ffmpeg”."
+msgstr "নেই। HD ভিডিও, MP3 আর কাটার জন্য লাগে: “ffmpeg” ইনস্টল করুন।"
+
+#: settings.rs
+msgid "knows more than a thousand sites"
+msgstr "এক হাজারের বেশি সাইট চেনে"
+
+#: settings.rs
+msgid "Fetched when it is first needed"
+msgstr "প্রথমবার লাগলে নামানো হয়"
+
+#: settings.rs
+msgid "Update"
+msgstr "আপডেট"
+
+#: settings.rs
+msgid "Get it"
+msgstr "নামান"
+
+#: settings.rs
+msgid "yt-dlp needs it for YouTube"
+msgstr "YouTube-এর জন্য yt-dlp-এর লাগে"
+
+#: settings.rs
+msgid "Missing. YouTube videos need it."
+msgstr "নেই। YouTube ভিডিওর জন্য লাগে।"
+
+#: settings.rs
+msgid "JavaScript engine"
+msgstr "JavaScript ইঞ্জিন"
+
+#: settings.rs
+msgid "Free software under the GPL-3.0 licence"
+msgstr "GPL-3.0 লাইসেন্সের মুক্ত সফটওয়্যার"
+
+#: settings.rs
+msgid "Look for new versions"
+msgstr "নতুন ভার্সন খুঁজবে"
+
+#: settings.rs
+msgid "Once a day, on GitHub"
+msgstr "দিনে একবার, GitHub-এ"
+
+#: settings.rs
+msgid "Newest version"
+msgstr "সর্বশেষ ভার্সন"
+
+#: settings.rs
+msgid "Look now"
+msgstr "এখনই দেখুন"
+
+#: settings.rs
+msgid "About this app"
+msgstr "এই অ্যাপ সম্পর্কে"
+
+#: settings.rs
+msgid "Everything this app is built from"
+msgstr "অ্যাপটি যা যা দিয়ে তৈরি"
+
+#: settings.rs
+msgid "Where downloads are saved"
+msgstr "ডাউনলোড কোথায় সেভ হবে"
+
+#: settings.rs
+msgid "Files can't be saved in that folder."
+msgstr "ওই ফোল্ডারে ফাইল সেভ করা যায় না।"
+
+#: settings.rs
+msgid "Places where you stopped are forgotten too."
+msgstr "কোথায় থেমেছিলেন, তা-ও মুছে যাবে।"
+
+#: settings.rs
+msgid "The history is empty now"
+msgstr "হিস্ট্রি এখন খালি"
+
+#: settings.rs
+msgid "Cleared"
+msgstr "মোছা হয়েছে"
+
+#: settings.rs
+msgid "yt-dlp {} is ready"
+msgstr "yt-dlp {} তৈরি"
+
+#: settings.rs
+msgid "The JavaScript engine is ready"
+msgstr "JavaScript ইঞ্জিন তৈরি"
+
+#: settings.rs
+msgid "The backup is saved"
+msgstr "ব্যাকআপ সেভ হয়েছে"
+
+#: settings.rs
+msgid "Backups"
+msgstr "ব্যাকআপ"
+
+#: settings.rs
+msgid "This file is too large for a backup."
+msgstr "ব্যাকআপ হিসেবে ফাইলটি বেশি বড়।"
+
+#: settings.rs
+msgid "This isn't a QuickTube backup."
+msgstr "এটি QuickTube-এর ব্যাকআপ নয়।"
+
+#: settings.rs
+msgid "Bookmarks"
+msgstr "বুকমার্ক"
+
+#: settings.rs
+msgid "Restore this backup?"
+msgstr "এই ব্যাকআপ ফিরিয়ে আনবেন?"
+
+#: settings.rs
+msgid "Restore"
+msgstr "ফিরিয়ে আনুন"
+
+#: settings.rs
+msgid "Everything is restored"
+msgstr "সব ফিরে এসেছে"
+
+#: settings.rs
+msgid "Nothing new in the earlier app"
+msgstr "আগের অ্যাপে নতুন কিছু নেই"
+
+#: settings.rs
+msgid "Everything from the earlier app is here now"
+msgstr "আগের অ্যাপের সবকিছু এখন এখানে"
+
+#: settings.rs
+msgid "The earlier app's list couldn't be read."
+msgstr "আগের অ্যাপের তালিকা পড়া যায়নি।"
+
+#: settings.rs
+msgid "QuickTube Desktop {} is out"
+msgstr "QuickTube Desktop {} এসেছে"
+
+#: settings.rs
+msgid "You have the newest version"
+msgstr "আপনার কাছে সর্বশেষ ভার্সনই আছে"
+
+#: settings.rs
+msgid "Downloads are saved here"
+msgstr "ডাউনলোড এখানে সেভ হবে"
+
+#: sheet.rs
+msgid "Type times like 1:30, the end after the start."
+msgstr "সময় 1:30 এভাবে লিখুন, শেষটা শুরুর পরে।"
+
+#: sheet.rs
+msgid "This isn't there any more"
+msgstr "এটি আর নেই"
+
+#: sheet.rs
+msgid "This is a live stream"
+msgstr "এটি একটি লাইভ স্ট্রিম"
+
+#: sheet.rs
+msgid "Protected video (DRM)"
+msgstr "সুরক্ষিত ভিডিও (DRM)"
+
+#: sheet.rs
+msgid "Couldn't get this video"
+msgstr "ভিডিওটি পাওয়া যায়নি"
+
+#: sheet.rs
+msgid "Live videos can be watched here and downloaded when they are over."
+msgstr "লাইভ ভিডিও এখানে দেখা যায়, শেষ হলে ডাউনলোড করা যায়।"
+
+#: sheet.rs
+msgid "Sound only"
+msgstr "শুধু অডিও"
+
+#: sheet.rs
+msgid "Recommended"
+msgstr "সেরা পছন্দ"
+
+#: sheet.rs
+msgid "Item {}"
+msgstr "আইটেম {}"
+
+#: sheet.rs
+msgid "At {}"
+msgstr "{}-এ"
+
+#: sheet.rs
+msgid "At a time you choose…"
+msgstr "পছন্দের সময়ে…"
+
+#: sheet.rs
+msgid "Right now"
+msgstr "এখনই"
+
+#: sheet.rs
+msgid "In an hour"
+msgstr "এক ঘণ্টা পর"
+
+#: sheet.rs
+msgid "Tonight at 1:00"
+msgstr "আজ রাত 1:00টায়"
+
+#: sheet.rs
+msgid "Download 1 item"
+msgstr "1টি আইটেম ডাউনলোড করুন"
+
+#: sheet.rs
+msgid "Download {} items"
+msgstr "{}টি আইটেম ডাউনলোড করুন"
+
+#: sheet.rs
+msgid "Download {}"
+msgstr "{} ডাউনলোড করুন"
+
+#: sheet.rs
+msgid "Download at"
+msgstr "কখন ডাউনলোড হবে"
+
+#: sheet.rs
+msgid "The app must be open then."
+msgstr "তখন অ্যাপ খোলা থাকতে হবে।"
+
+#: sheet.rs
+msgid "Set"
+msgstr "ঠিক করুন"
+
+#: sheet.rs
+msgid "Time, like 23:30"
+msgstr "সময়, যেমন 23:30"
+
+#: sheet.rs
+msgid "Type a time like 23:30."
+msgstr "সময় 23:30 এভাবে লিখুন।"
+
+#: sheet.rs
+msgid "Copied"
+msgstr "কপি হয়েছে"
+
+#: sheet.rs
+msgid "Tick at least one."
+msgstr "অন্তত একটিতে টিক দিন।"
+
+#: sheet.rs
+msgid "Downloads at {}"
+msgstr "ডাউনলোড হবে {}"
+
+#: sheet.rs
+msgid "Downloading"
+msgstr "ডাউনলোড হচ্ছে"
+
+#: video.rs
+msgid "Comments are turned off here."
+msgstr "এখানে কমেন্ট বন্ধ।"
+
+#: video.rs
+msgid "No comments yet."
+msgstr "এখনো কোনো কমেন্ট নেই।"
+
+#: video.rs
+msgid "1 reply"
+msgstr "1টি উত্তর"
+
+#: video.rs
+msgid "{} replies"
+msgstr "{}টি উত্তর"
+
+#: video.rs
+msgid "Saving the sound…"
+msgstr "অডিও সেভ হচ্ছে…"
+
+#: video.rs
+msgid "Saved: {}"
+msgstr "সেভ হয়েছে: {}"
+
+#: lists.rs
+msgid "No internet"
+msgstr "ইন্টারনেট নেই"
+
+#: playback.rs
+msgid "Nothing to play"
+msgstr "চালানোর কিছু নেই"
+
+#: playback.rs
+msgid "Video unavailable"
+msgstr "ভিডিওটি পাওয়া যাচ্ছে না"
+
+#: sheet.rs
+msgid "No video found on this page"
+msgstr "এই পেজে কোনো ভিডিও পাওয়া যায়নি"
+
+#: video.rs
+msgid "This file can't be read"
+msgstr "ফাইলটি পড়া যাচ্ছে না"
+
+#: video.rs
+msgid "This video has no sound"
+msgstr "এই ভিডিওতে শব্দ নেই"
+
+#: fetch.rs
+msgid "The file is empty"
+msgstr "ফাইলটি খালি"
+
+#: fetch.rs
+msgid "The server stopped sending parts"
+msgstr "সার্ভার বাকি অংশ পাঠানো বন্ধ করেছে"
+
+#: fetch.rs
+msgid "The connection was cut"
+msgstr "সংযোগ কেটে গেছে"
+
+#: fetch.rs
+msgid "The file came incomplete"
+msgstr "ফাইলটি অসম্পূর্ণ এসেছে"
+
+#: fetch.rs
+msgid "The stream is empty"
+msgstr "স্ট্রিমটি খালি"
+
+#: fetch.rs
+msgid "Nothing in this part"
+msgstr "এই অংশে কিছু নেই"
+
+#: fetch.rs
+msgid "A piece came incomplete"
+msgstr "একটি অংশ অসম্পূর্ণ এসেছে"
+
+#: finish.rs
+msgid "No sound in this video"
+msgstr "এই ভিডিওতে শব্দ নেই"
+
+#: finish.rs
+msgid "The pictures can't be read"
+msgstr "ছবিগুলো পড়া যাচ্ছে না"
+
+#: lib.rs
+msgid "Not enough storage"
+msgstr "যথেষ্ট জায়গা নেই"
+
+#: lib.rs
+msgid "Link expired"
+msgstr "লিংকের মেয়াদ শেষ"
+
+#: lib.rs
+msgid "Live streams can't be downloaded"
+msgstr "লাইভ স্ট্রিম ডাউনলোড করা যায় না"
+
+#: library.rs
+msgid "Type a name"
+msgstr "একটি নাম লিখুন"
+
+#: facebook.rs
+msgid "Facebook video"
+msgstr "Facebook ভিডিও"
+
+#: finder.rs
+msgid "Reddit video"
+msgstr "Reddit ভিডিও"
+
+#: resolver.rs
+msgid "Empty playlist"
+msgstr "খালি প্লেলিস্ট"
+
+#: sites.rs
+msgid "Bilibili video"
+msgstr "Bilibili ভিডিও"
+
+#: sites.rs
+msgid "Dailymotion video"
+msgstr "Dailymotion ভিডিও"
+
+#: sites.rs
+msgid "Vimeo video"
+msgstr "Vimeo ভিডিও"
+
+#: ytdlp.rs
+msgid "The file is too large"
+msgstr "ফাইলটি বেশি বড়"
+
+#: ytdlp.rs
+msgid "The JavaScript engine doesn't start"
+msgstr "JavaScript ইঞ্জিন চালু হচ্ছে না"
+
+#: ytdlp.rs
+msgid "This isn't a web link"
+msgstr "এটি ওয়েব লিংক নয়"
+
+#: ytdlp.rs
+msgid "No video found"
+msgstr "কোনো ভিডিও পাওয়া যায়নি"
+
+#: ytdlp.rs
+msgid "The site took too long to answer"
+msgstr "সাইটটি উত্তর দিতে বেশি সময় নিয়েছে"
+
+#: hls.rs
+msgid "Not an HLS playlist"
+msgstr "এটি HLS প্লেলিস্ট নয়"
+
+#: hls.rs
+msgid "Too many nested playlists"
+msgstr "প্লেলিস্টের ভেতরে বেশি প্লেলিস্ট"
+
+#: lib.rs
+msgid "The answer was too large"
+msgstr "সাইটের উত্তর বেশি বড়"
+
+#: lib.rs
+msgid "Not a web link"
+msgstr "এটি ওয়েব লিংক নয়"
+
+#: lib.rs
+msgid "YouTube refuses this network for now"
+msgstr "YouTube আপাতত এই নেটওয়ার্ক আটকে রেখেছে"
+
+#: lib.rs
+msgid "Bad page"
+msgstr "পেজটি ঠিক নেই"
+
+#: lib.rs
+msgid "Not a YouTube video"
+msgstr "এটি YouTube ভিডিও নয়"
+
+#: lib.rs
+msgid "No playable formats"
+msgstr "চালানোর মতো ফরম্যাট নেই"
+
+#: lib.rs
+msgid "Channel not found"
+msgstr "চ্যানেলটি পাওয়া যায়নি"
+
+#: lib.rs
+msgid "This playlist can't be opened"
+msgstr "প্লেলিস্টটি খোলা যাচ্ছে না"
+
+#: lib.rs
+msgid "This playlist is private or was removed"
+msgstr "প্লেলিস্টটি প্রাইভেট বা মুছে ফেলা"
+
+#: lib.rs
+msgid "Live stream not available yet"
+msgstr "লাইভ স্ট্রিম এখনো শুরু হয়নি"
+
+#: downloads.rs
+msgid "All"
+msgstr "সব"
+
+#: downloads.rs
+msgid "Failed"
+msgstr "ব্যর্থ"
+
+#: lists.rs
+msgid "Shorts"
+msgstr "শর্টস"
+
+#: lists.rs
+msgid "For you"
+msgstr "আপনার জন্য"
+
+#: lists.rs
+msgid "Quick picks"
+msgstr "ঝটপট পছন্দ"
+
+#: lists.rs
+msgid "Speed dial"
+msgstr "দ্রুত শুনুন"
+
+#: lists.rs
+msgid "Artists for you"
+msgstr "আপনার পছন্দের শিল্পী"
+
+#: lists.rs
+msgid "Rediscover"
+msgstr "আবার শুনুন"
+
+#: lists.rs
+msgid "Featured playlists"
+msgstr "বাছাই করা প্লেলিস্ট"
+
+#: lists.rs
+msgid "New releases"
+msgstr "নতুন গান"
+
+#: lists.rs
+msgid "Chill & lofi"
+msgstr "চিল ও লোফাই"
+
+#: lists.rs
+msgid "Relax"
+msgstr "রিল্যাক্স"
+
+#: lists.rs
+msgid "Calm playlists"
+msgstr "শান্ত প্লেলিস্ট"
+
+#: lists.rs
+msgid "Acoustic"
+msgstr "অ্যাকুস্টিক"
+
+#: lists.rs
+msgid "Energize"
+msgstr "চাঙ্গা"
+
+#: lists.rs
+msgid "Upbeat playlists"
+msgstr "প্রাণবন্ত প্লেলিস্ট"
+
+#: lists.rs
+msgid "Dance hits"
+msgstr "নাচের হিট গান"
+
+#: lists.rs
+msgid "Workout"
+msgstr "ব্যায়াম"
+
+#: lists.rs
+msgid "Gym playlists"
+msgstr "জিমের প্লেলিস্ট"
+
+#: lists.rs
+msgid "Running"
+msgstr "দৌড়"
+
+#: lists.rs
+msgid "Romance"
+msgstr "রোমান্স"
+
+#: lists.rs
+msgid "Love playlists"
+msgstr "ভালোবাসার প্লেলিস্ট"
+
+#: lists.rs
+msgid "Love ballads"
+msgstr "ভালোবাসার গান"
+
+#: lists.rs
+msgid "Sad"
+msgstr "মন খারাপ"
+
+#: lists.rs
+msgid "Heartbreak playlists"
+msgstr "বিরহের প্লেলিস্ট"
+
+#: lists.rs
+msgid "Slow & emotional"
+msgstr "ধীর ও আবেগের"
+
+#: lists.rs
+msgid "Party"
+msgstr "পার্টি"
+
+#: lists.rs
+msgid "Party playlists"
+msgstr "পার্টির প্লেলিস্ট"
+
+#: lists.rs
+msgid "Club hits"
+msgstr "ক্লাব হিট"
+
+#: lists.rs
+msgid "Focus"
+msgstr "মনোযোগ"
+
+#: lists.rs
+msgid "Study playlists"
+msgstr "পড়ার সময়ের প্লেলিস্ট"
+
+#: lists.rs
+msgid "Instrumental"
+msgstr "ইনস্ট্রুমেন্টাল"
+
+#: lists.rs
+msgid "Bollywood"
+msgstr "বলিউড"
+
+#: lists.rs
+msgid "Bollywood playlists"
+msgstr "বলিউড প্লেলিস্ট"
+
+#: lists.rs
+msgid "Arijit Singh"
+msgstr "অরিজিৎ সিং"
+
+#: lists.rs
+msgid "Bangla"
+msgstr "বাংলা"
+
+#: lists.rs
+msgid "Bangla playlists"
+msgstr "বাংলা প্লেলিস্ট"
+
+#: lists.rs
+msgid "Bangla band"
+msgstr "বাংলা ব্যান্ড"
+
+#: lists.rs
+msgid "Monday"
+msgstr "সোমবার"
+
+#: lists.rs
+msgid "Tuesday"
+msgstr "মঙ্গলবার"
+
+#: lists.rs
+msgid "Wednesday"
+msgstr "বুধবার"
+
+#: lists.rs
+msgid "Thursday"
+msgstr "বৃহস্পতিবার"
+
+#: lists.rs
+msgid "Friday"
+msgstr "শুক্রবার"
+
+#: lists.rs
+msgid "Saturday"
+msgstr "শনিবার"
+
+#: lists.rs
+msgid "Sunday"
+msgstr "রবিবার"
+
+#: plain.rs
+msgid "YouTube"
+msgstr "YouTube"
+
+#: plain.rs
+msgid "Facebook"
+msgstr "Facebook"
+
+#: plain.rs
+msgid "Instagram"
+msgstr "Instagram"
+
+#: plain.rs
+msgid "TikTok"
+msgstr "TikTok"
+
+#: plain.rs
+msgid "X"
+msgstr "X"
+
+#: plain.rs
+msgid "Other sites"
+msgstr "অন্যান্য সাইট"
+
+#: plain.rs
+msgid "Many at once"
+msgstr "একসাথে অনেক"
+
+#: plain.rs
+msgid "On the way"
+msgstr "চলছে"
+
+#: plain.rs
+msgid "Skipped"
+msgstr "বাদ দেওয়া"
+
+#: playback.rs
+msgid "Bass"
+msgstr "বেস"
+
+#: playback.rs
+msgid "Treble"
+msgstr "ট্রেবল"
+
+#: playback.rs
+msgid "Voice"
+msgstr "কণ্ঠ"
+
+#: playback.rs
+msgid "Pop"
+msgstr "পপ"
+
+#: playback.rs
+msgid "Rock"
+msgstr "রক"
+
+#: playback.rs
+msgid "Dance"
+msgstr "ডান্স"
+
+#: playback.rs
+msgid "Classical"
+msgstr "ক্ল্যাসিক্যাল"
+
+#: playback.rs
+msgid "Quiet room"
+msgstr "নিরিবিলি ঘর"
+
+#: settings.rs
+msgid "Appearance"
+msgstr "চেহারা"
+
+#: settings.rs
+msgid "Player"
+msgstr "প্লেয়ার"
+
+#: settings.rs
+msgid "General"
+msgstr "সাধারণ"
+
+#: settings.rs
+msgid "Backup"
+msgstr "ব্যাকআপ"
+
+#: settings.rs
+msgid "White"
+msgstr "সাদা"
+
+#: settings.rs
+msgid "Yellow"
+msgstr "হলুদ"
+
+#: settings.rs
+msgid "Cyan"
+msgstr "আকাশি"
+
+#: settings.rs
+msgid "Green"
+msgstr "সবুজ"
+
+#: settings.rs
+msgid "Orange"
+msgstr "কমলা"
+
+#: settings.rs
+msgid "Pink"
+msgstr "গোলাপি"
+
+#: settings.rs
+msgid "Black"
+msgstr "কালো"
+
+#: settings.rs
+msgid "Algeria"
+msgstr "আলজেরিয়া"
+
+#: settings.rs
+msgid "Argentina"
+msgstr "আর্জেন্টিনা"
+
+#: settings.rs
+msgid "Australia"
+msgstr "অস্ট্রেলিয়া"
+
+#: settings.rs
+msgid "Austria"
+msgstr "অস্ট্রিয়া"
+
+#: settings.rs
+msgid "Azerbaijan"
+msgstr "আজারবাইজান"
+
+#: settings.rs
+msgid "Bahrain"
+msgstr "বাহরাইন"
+
+#: settings.rs
+msgid "Bangladesh"
+msgstr "বাংলাদেশ"
+
+#: settings.rs
+msgid "Belarus"
+msgstr "বেলারুশ"
+
+#: settings.rs
+msgid "Belgium"
+msgstr "বেলজিয়াম"
+
+#: settings.rs
+msgid "Bolivia"
+msgstr "বলিভিয়া"
+
+#: settings.rs
+msgid "Bosnia and Herzegovina"
+msgstr "বসনিয়া ও হার্জেগোভিনা"
+
+#: settings.rs
+msgid "Brazil"
+msgstr "ব্রাজিল"
+
+#: settings.rs
+msgid "Bulgaria"
+msgstr "বুলগেরিয়া"
+
+#: settings.rs
+msgid "Cambodia"
+msgstr "কম্বোডিয়া"
+
+#: settings.rs
+msgid "Canada"
+msgstr "কানাডা"
+
+#: settings.rs
+msgid "Chile"
+msgstr "চিলি"
+
+#: settings.rs
+msgid "Colombia"
+msgstr "কলম্বিয়া"
+
+#: settings.rs
+msgid "Costa Rica"
+msgstr "কোস্টারিকা"
+
+#: settings.rs
+msgid "Croatia"
+msgstr "ক্রোয়েশিয়া"
+
+#: settings.rs
+msgid "Cyprus"
+msgstr "সাইপ্রাস"
+
+#: settings.rs
+msgid "Czechia"
+msgstr "চেকিয়া"
+
+#: settings.rs
+msgid "Denmark"
+msgstr "ডেনমার্ক"
+
+#: settings.rs
+msgid "Dominican Republic"
+msgstr "ডোমিনিকান প্রজাতন্ত্র"
+
+#: settings.rs
+msgid "Ecuador"
+msgstr "ইকুয়েডর"
+
+#: settings.rs
+msgid "Egypt"
+msgstr "মিশর"
+
+#: settings.rs
+msgid "El Salvador"
+msgstr "এল সালভাদর"
+
+#: settings.rs
+msgid "Estonia"
+msgstr "এস্তোনিয়া"
+
+#: settings.rs
+msgid "Finland"
+msgstr "ফিনল্যান্ড"
+
+#: settings.rs
+msgid "France"
+msgstr "ফ্রান্স"
+
+#: settings.rs
+msgid "Georgia"
+msgstr "জর্জিয়া"
+
+#: settings.rs
+msgid "Germany"
+msgstr "জার্মানি"
+
+#: settings.rs
+msgid "Ghana"
+msgstr "ঘানা"
+
+#: settings.rs
+msgid "Greece"
+msgstr "গ্রিস"
+
+#: settings.rs
+msgid "Guatemala"
+msgstr "গুয়াতেমালা"
+
+#: settings.rs
+msgid "Honduras"
+msgstr "হন্ডুরাস"
+
+#: settings.rs
+msgid "Hong Kong"
+msgstr "হংকং"
+
+#: settings.rs
+msgid "Hungary"
+msgstr "হাঙ্গেরি"
+
+#: settings.rs
+msgid "Iceland"
+msgstr "আইসল্যান্ড"
+
+#: settings.rs
+msgid "India"
+msgstr "ভারত"
+
+#: settings.rs
+msgid "Indonesia"
+msgstr "ইন্দোনেশিয়া"
+
+#: settings.rs
+msgid "Iraq"
+msgstr "ইরাক"
+
+#: settings.rs
+msgid "Ireland"
+msgstr "আয়ারল্যান্ড"
+
+#: settings.rs
+msgid "Israel"
+msgstr "ইসরায়েল"
+
+#: settings.rs
+msgid "Italy"
+msgstr "ইতালি"
+
+#: settings.rs
+msgid "Jamaica"
+msgstr "জ্যামাইকা"
+
+#: settings.rs
+msgid "Japan"
+msgstr "জাপান"
+
+#: settings.rs
+msgid "Jordan"
+msgstr "জর্ডান"
+
+#: settings.rs
+msgid "Kazakhstan"
+msgstr "কাজাখস্তান"
+
+#: settings.rs
+msgid "Kenya"
+msgstr "কেনিয়া"
+
+#: settings.rs
+msgid "Kuwait"
+msgstr "কুয়েত"
+
+#: settings.rs
+msgid "Laos"
+msgstr "লাওস"
+
+#: settings.rs
+msgid "Latvia"
+msgstr "লাটভিয়া"
+
+#: settings.rs
+msgid "Lebanon"
+msgstr "লেবানন"
+
+#: settings.rs
+msgid "Libya"
+msgstr "লিবিয়া"
+
+#: settings.rs
+msgid "Liechtenstein"
+msgstr "লিচেনস্টাইন"
+
+#: settings.rs
+msgid "Lithuania"
+msgstr "লিথুয়ানিয়া"
+
+#: settings.rs
+msgid "Luxembourg"
+msgstr "লুক্সেমবার্গ"
+
+#: settings.rs
+msgid "Malaysia"
+msgstr "মালয়েশিয়া"
+
+#: settings.rs
+msgid "Malta"
+msgstr "মাল্টা"
+
+#: settings.rs
+msgid "Mexico"
+msgstr "মেক্সিকো"
+
+#: settings.rs
+msgid "Moldova"
+msgstr "মলদোভা"
+
+#: settings.rs
+msgid "Montenegro"
+msgstr "মন্টিনিগ্রো"
+
+#: settings.rs
+msgid "Morocco"
+msgstr "মরক্কো"
+
+#: settings.rs
+msgid "Nepal"
+msgstr "নেপাল"
+
+#: settings.rs
+msgid "Netherlands"
+msgstr "নেদারল্যান্ডস"
+
+#: settings.rs
+msgid "New Zealand"
+msgstr "নিউজিল্যান্ড"
+
+#: settings.rs
+msgid "Nicaragua"
+msgstr "নিকারাগুয়া"
+
+#: settings.rs
+msgid "Nigeria"
+msgstr "নাইজেরিয়া"
+
+#: settings.rs
+msgid "North Macedonia"
+msgstr "উত্তর মেসিডোনিয়া"
+
+#: settings.rs
+msgid "Norway"
+msgstr "নরওয়ে"
+
+#: settings.rs
+msgid "Oman"
+msgstr "ওমান"
+
+#: settings.rs
+msgid "Pakistan"
+msgstr "পাকিস্তান"
+
+#: settings.rs
+msgid "Panama"
+msgstr "পানামা"
+
+#: settings.rs
+msgid "Papua New Guinea"
+msgstr "পাপুয়া নিউগিনি"
+
+#: settings.rs
+msgid "Paraguay"
+msgstr "প্যারাগুয়ে"
+
+#: settings.rs
+msgid "Peru"
+msgstr "পেরু"
+
+#: settings.rs
+msgid "Philippines"
+msgstr "ফিলিপাইন"
+
+#: settings.rs
+msgid "Poland"
+msgstr "পোল্যান্ড"
+
+#: settings.rs
+msgid "Portugal"
+msgstr "পর্তুগাল"
+
+#: settings.rs
+msgid "Puerto Rico"
+msgstr "পুয়ের্তো রিকো"
+
+#: settings.rs
+msgid "Qatar"
+msgstr "কাতার"
+
+#: settings.rs
+msgid "Romania"
+msgstr "রোমানিয়া"
+
+#: settings.rs
+msgid "Russia"
+msgstr "রাশিয়া"
+
+#: settings.rs
+msgid "Saudi Arabia"
+msgstr "সৌদি আরব"
+
+#: settings.rs
+msgid "Senegal"
+msgstr "সেনেগাল"
+
+#: settings.rs
+msgid "Serbia"
+msgstr "সার্বিয়া"
+
+#: settings.rs
+msgid "Singapore"
+msgstr "সিঙ্গাপুর"
+
+#: settings.rs
+msgid "Slovakia"
+msgstr "স্লোভাকিয়া"
+
+#: settings.rs
+msgid "Slovenia"
+msgstr "স্লোভেনিয়া"
+
+#: settings.rs
+msgid "South Africa"
+msgstr "দক্ষিণ আফ্রিকা"
+
+#: settings.rs
+msgid "South Korea"
+msgstr "দক্ষিণ কোরিয়া"
+
+#: settings.rs
+msgid "Spain"
+msgstr "স্পেন"
+
+#: settings.rs
+msgid "Sri Lanka"
+msgstr "শ্রীলঙ্কা"
+
+#: settings.rs
+msgid "Sweden"
+msgstr "সুইডেন"
+
+#: settings.rs
+msgid "Switzerland"
+msgstr "সুইজারল্যান্ড"
+
+#: settings.rs
+msgid "Taiwan"
+msgstr "তাইওয়ান"
+
+#: settings.rs
+msgid "Tanzania"
+msgstr "তানজানিয়া"
+
+#: settings.rs
+msgid "Thailand"
+msgstr "থাইল্যান্ড"
+
+#: settings.rs
+msgid "Tunisia"
+msgstr "তিউনিসিয়া"
+
+#: settings.rs
+msgid "Türkiye"
+msgstr "তুরস্ক"
+
+#: settings.rs
+msgid "Uganda"
+msgstr "উগান্ডা"
+
+#: settings.rs
+msgid "Ukraine"
+msgstr "ইউক্রেন"
+
+#: settings.rs
+msgid "United Arab Emirates"
+msgstr "সংযুক্ত আরব আমিরাত"
+
+#: settings.rs
+msgid "United Kingdom"
+msgstr "যুক্তরাজ্য"
+
+#: settings.rs
+msgid "United States"
+msgstr "যুক্তরাষ্ট্র"
+
+#: settings.rs
+msgid "Uruguay"
+msgstr "উরুগুয়ে"
+
+#: settings.rs
+msgid "Venezuela"
+msgstr "ভেনেজুয়েলা"
+
+#: settings.rs
+msgid "Vietnam"
+msgstr "ভিয়েতনাম"
+
+#: settings.rs
+msgid "Yemen"
+msgstr "ইয়েমেন"
+
+#: settings.rs
+msgid "Zimbabwe"
+msgstr "জিম্বাবুয়ে"
+
+#: lib.rs
+msgid "Gaming"
+msgstr "গেমিং"
+
+#: lib.rs
+msgid "News"
+msgstr "খবর"
+
+#: lib.rs
+msgid "Sports"
+msgstr "খেলা"
+
+#: lib.rs
+msgid "Learning"
+msgstr "শেখা"
+
+#: lib.rs
+msgid "Comedy"
+msgstr "কমেডি"
+
+#: lib.rs
+msgid "Tech"
+msgstr "টেক"
+
+#: lib.rs
+msgid "Movies"
+msgstr "সিনেমা"
+
+#: lib.rs
+msgid "Food"
+msgstr "খাবার"
+
+#: lib.rs
+msgid "Travel"
+msgstr "ভ্রমণ"
+
+#: lib.rs
+msgid "Cars"
+msgstr "গাড়ি"
+
+#: settings.rs
+msgid "System"
+msgstr "সিস্টেম"
+
+#: settings.rs
+msgid "Light"
+msgstr "লাইট"
+
+#: settings.rs
+msgid "Dark"
+msgstr "ডার্ক"
+
+#: settings.rs
+msgid "Mint"
+msgstr "মিন্ট"
+
+#: settings.rs
+msgid "Ocean"
+msgstr "সাগর"
+
+#: settings.rs
+msgid "Violet"
+msgstr "বেগুনি"
+
+#: settings.rs
+msgid "Sunset"
+msgstr "সূর্যাস্ত"
+
+#: settings.rs
+msgid "Rose"
+msgstr "গোলাপ"
+
+#: settings.rs
+msgid "Lime"
+msgstr "লেবু"
+
+#: settings.rs
+msgid "Gold"
+msgstr "সোনালি"
+
+#: settings.rs
+msgid "Play the next video"
+msgstr "পরের ভিডিও চলবে"
+
+#: settings.rs
+msgid "Stop"
+msgstr "থেমে যাবে"
+
+#: settings.rs
+msgid "Repeat the video"
+msgstr "একই ভিডিও আবার চলবে"
+
+#: settings.rs
+msgid "Play a random video"
+msgstr "যেকোনো একটি ভিডিও চলবে"
+
+#: settings.rs
+msgid "None"
+msgstr "নেই"
+
+#: settings.rs
+msgid "Box"
+msgstr "বক্স"
+
+#: settings.rs
+msgid "Gradient"
+msgstr "গ্রেডিয়েন্ট"
+
+#: settings.rs
+msgid "Recommended (about 720p)"
+msgstr "সেরা পছন্দ (প্রায় 720p)"
+
+#: settings.rs
+msgid "Best available (up to 4K / 8K)"
+msgstr "সবচেয়ে ভালো (4K / 8K পর্যন্ত)"
+
+#: settings.rs
+msgid "Audio only (M4A)"
+msgstr "শুধু অডিও (M4A)"
+
+#: settings.rs
+msgid "MP3"
+msgstr "MP3"
+
+#: settings.rs
+msgid "2K (1440p)"
+msgstr "2K (1440p)"
+
+#: settings.rs
+msgid "4K (2160p)"
+msgstr "4K (2160p)"
+
+#: settings.rs
+msgid "Full HD (1080p)"
+msgstr "ফুল HD (1080p)"
+
+#: settings.rs
+msgid "HD (720p)"
+msgstr "HD (720p)"
+
+#: media.rs
+msgid "Live"
+msgstr "লাইভ"
+
+#: media.rs
+msgid "Releases"
+msgstr "রিলিজ"
+
+#: errors.rs
+msgid "Name too long. Click retry"
+msgstr "নাম বেশি লম্বা। আবার চেষ্টা করুন"
+
+#: errors.rs
+msgid "Link expired. Click retry"
+msgstr "লিংকের মেয়াদ শেষ। আবার চেষ্টা করুন"
+
+#: errors.rs
+msgid "Needs sign-in on this site"
+msgstr "এই সাইটে সাইন-ইন লাগবে"
+
+#: errors.rs
+msgid "Video was removed"
+msgstr "ভিডিওটি মুছে ফেলা হয়েছে"
+
+#: errors.rs
+msgid "No internet connection"
+msgstr "ইন্টারনেট সংযোগ নেই"
+
+#: errors.rs
+msgid "Connection timed out. Click retry"
+msgstr "সংযোগে বেশি সময় লেগেছে। আবার চেষ্টা করুন"
+
+#: errors.rs
+msgid "Format not supported. Click retry"
+msgstr "এই ফরম্যাট চলে না। আবার চেষ্টা করুন"
+
+#: errors.rs
+msgid "Couldn't save the file. Click retry"
+msgstr "ফাইল সেভ করা যায়নি। আবার চেষ্টা করুন"
+
+#: errors.rs
+msgid "Download failed. Click retry"
+msgstr "ডাউনলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন"
+
+#: link.rs
+msgid "Video with sound"
+msgstr "শব্দসহ ভিডিও"
+
+#: link.rs
+msgid "Photos with the post's music · MP4"
+msgstr "পোস্টের গানসহ ছবি · MP4"
+
+#: resolver.rs
+msgid "M4A (audio only)"
+msgstr "M4A (শুধু অডিও)"
+
+#: choices.rs
+msgid "MP3 (192K)"
+msgstr "MP3 (192K)"
+
+#: choices.rs
+msgid "Plays everywhere: cars, speakers, any phone"
+msgstr "সবখানে চলে: গাড়ি, স্পিকার, যেকোনো ফোন"
+
+#: choices.rs
+msgid "MP3 (320K)"
+msgstr "MP3 (320K)"
+
+#: choices.rs
+msgid "Best MP3 quality"
+msgstr "MP3-এর সেরা কোয়ালিটি"
+
+#: choices.rs
+msgid "MP3 (128K)"
+msgstr "MP3 (128K)"
+
+#: choices.rs
+msgid "Smallest MP3"
+msgstr "সবচেয়ে ছোট MP3"
+
+#: choices.rs
+msgid "AAC (.aac)"
+msgstr "AAC (.aac)"
+
+#: choices.rs
+msgid "Same sound as M4A, plain .aac file"
+msgstr "M4A-এর মতোই শব্দ, .aac ফাইল"
+
+#: choices.rs
+msgid "Opus (.opus)"
+msgstr "Opus (.opus)"
+
+#: choices.rs
+msgid "Small and clear, .opus file"
+msgstr "ছোট ও পরিষ্কার, .opus ফাইল"
+
+#: choices.rs
+msgid "FLAC (lossless)"
+msgstr "FLAC (লসলেস)"
+
+#: choices.rs
+msgid "Studio-quality, bigger file"
+msgstr "স্টুডিও কোয়ালিটি, বড় ফাইল"
+
+#: choices.rs
+msgid "WAV (uncompressed)"
+msgstr "WAV (আনকম্প্রেসড)"
+
+#: choices.rs
+msgid "For editing apps, largest file"
+msgstr "এডিটিং অ্যাপের জন্য, সবচেয়ে বড় ফাইল"
+
+#: choices.rs
+msgid "Music (M4A)"
+msgstr "গান (M4A)"
+
+#: choices.rs
+msgid "Fast (360p)"
+msgstr "দ্রুত (360p)"
+
+#: choices.rs
+msgid "High quality (720p)"
+msgstr "ভালো কোয়ালিটি (720p)"
+
+#: choices.rs
+msgid "Best available"
+msgstr "সবচেয়ে ভালো"
+
+#: choices.rs
+msgid "Audio only, smallest"
+msgstr "শুধু অডিও, সবচেয়ে ছোট"
+
+#: choices.rs
+msgid "Small files"
+msgstr "ছোট ফাইল"
+
+#: choices.rs
+msgid "Large files"
+msgstr "বড় ফাইল"
+
+#: choices.rs
+msgid "Up to 4K"
+msgstr "4K পর্যন্ত"
+
+#: bulk.rs
+msgid "Live stream: can be downloaded after it ends"
+msgstr "লাইভ স্ট্রিম: শেষ হলে ডাউনলোড করা যাবে"
+
+#: bulk.rs
+msgid "Age-restricted: can't be downloaded without signing in"
+msgstr "বয়সের সীমা আছে: সাইন-ইন ছাড়া ডাউনলোড করা যায় না"
+
+#: bulk.rs
+msgid "Removed or private: the video can't be downloaded"
+msgstr "মুছে ফেলা বা প্রাইভেট: ডাউনলোড করা যাবে না"
+
+#: bulk.rs
+msgid "Private video: only its owner can see it"
+msgstr "প্রাইভেট ভিডিও: শুধু মালিক দেখতে পারেন"
+
+#: bulk.rs
+msgid "Not found: the video was deleted or isn't available"
+msgstr "পাওয়া যায়নি: ভিডিওটি মুছে ফেলা বা আর নেই"
+
+#: bulk.rs
+msgid "No video in this link"
+msgstr "এই লিংকে কোনো ভিডিও নেই"
+
+#: bulk.rs
+msgid "No video found in this link"
+msgstr "এই লিংকে কোনো ভিডিও পাওয়া যায়নি"
+
+#: bulk.rs
+msgid "No connection: try again"
+msgstr "সংযোগ নেই: আবার চেষ্টা করুন"
+
+#: ffmpeg.rs
+msgid "ffmpeg isn't installed. Get it in Settings → Tools and click retry"
+msgstr "ffmpeg ইনস্টল করা নেই। সেটিংস → টুলস থেকে নিয়ে আবার চেষ্টা করুন"
+
+#: lib.rs
+msgid "This video was removed or is private"
+msgstr "ভিডিওটি মুছে ফেলা বা প্রাইভেট"
+
+#: lib.rs
+msgid "Not available in your country"
+msgstr "আপনার দেশে দেখা যায় না"
+
+#: sponsor.rs
+msgid "Skipped sponsor"
+msgstr "স্পনসরের অংশ"
+
+#: sponsor.rs
+msgid "Skipped self-promotion"
+msgstr "নিজের প্রচার"
+
+#: sponsor.rs
+msgid "Skipped subscribe reminder"
+msgstr "সাবস্ক্রাইব করার অনুরোধ"
+
+#: sponsor.rs
+msgid "Skipped intro"
+msgstr "শুরুর অংশ"
+
+#: sponsor.rs
+msgid "Skipped outro"
+msgstr "শেষের অংশ"
+
+#: sponsor.rs
+msgid "Skipped non-music part"
+msgstr "গান ছাড়া অংশ"
+
+msgid "{} views"
+msgstr "{} ভিউ"
+
+msgid "{} watching"
+msgstr "{} জন দেখছেন"
+
+msgid "1 view"
+msgstr "1 ভিউ"
+
+msgid "1 minute ago"
+msgstr "1 মিনিট আগে"
+
+msgid "{} minutes ago"
+msgstr "{} মিনিট আগে"
+
+msgid "1 hour ago"
+msgstr "1 ঘণ্টা আগে"
+
+msgid "{} hours ago"
+msgstr "{} ঘণ্টা আগে"
+
+msgid "1 day ago"
+msgstr "1 দিন আগে"
+
+msgid "{} days ago"
+msgstr "{} দিন আগে"
+
+msgid "1 week ago"
+msgstr "1 সপ্তাহ আগে"
+
+msgid "{} weeks ago"
+msgstr "{} সপ্তাহ আগে"
+
+msgid "1 month ago"
+msgstr "1 মাস আগে"
+
+msgid "{} months ago"
+msgstr "{} মাস আগে"
+
+msgid "1 year ago"
+msgstr "1 বছর আগে"
+
+msgid "{} years ago"
+msgstr "{} বছর আগে"
+
+msgid "Upcoming"
+msgstr "শিগগিরই"
+
+msgid "Fast ({}p)"
+msgstr "দ্রুত ({}p)"
+
+msgid "Standard ({}p)"
+msgstr "মাঝারি ({}p)"
+
+msgid "High quality ({}p)"
+msgstr "ভালো কোয়ালিটি ({}p)"
+
+msgid "Full HD ({}p)"
+msgstr "ফুল HD ({}p)"
+
+msgid "Video {}"
+msgstr "ভিডিও {}"
+
+msgid "Photo {}"
+msgstr "ছবি {}"
+
+msgid "Quality {}"
+msgstr "কোয়ালিটি {}"
+
+msgid "January"
+msgstr "জানুয়ারি"
+
+msgid "February"
+msgstr "ফেব্রুয়ারি"
+
+msgid "March"
+msgstr "মার্চ"
+
+msgid "April"
+msgstr "এপ্রিল"
+
+msgid "May"
+msgstr "মে"
+
+msgid "June"
+msgstr "জুন"
+
+msgid "July"
+msgstr "জুলাই"
+
+msgid "August"
+msgstr "আগস্ট"
+
+msgid "September"
+msgstr "সেপ্টেম্বর"
+
+msgid "October"
+msgstr "অক্টোবর"
+
+msgid "November"
+msgstr "নভেম্বর"
+
+msgid "December"
+msgstr "ডিসেম্বর"
+
+msgid "Low quality"
+msgstr "কম কোয়ালিটি"
+
+msgid "Normal quality, small file"
+msgstr "সাধারণ কোয়ালিটি, ছোট ফাইল"
+
+msgid "Good quality"
+msgstr "মোটামুটি ভালো কোয়ালিটি"
+
+msgid "HD quality"
+msgstr "HD কোয়ালিটি"
+
+msgid "Best quality, larger file"
+msgstr "সেরা কোয়ালিটি, বড় ফাইল"
+
+msgid "Plays everywhere"
+msgstr "সবখানে চলে"
+
+msgid "Smaller file"
+msgstr "ছোট ফাইল"
+
+msgid "Best sound for its size"
+msgstr "সাইজের তুলনায় সেরা শব্দ"
+
+msgid "High quality"
+msgstr "ভালো কোয়ালিটি"
+
+msgid "More replies"
+msgstr "আরও উত্তর"
+
+msgid "The replies didn't come. Try again."
+msgstr "উত্তরগুলো আসেনি। আবার চেষ্টা করুন।"
+
+msgid "The browser window isn't installed. Everything else works; links can still be pasted."
+msgstr "ব্রাউজার উইন্ডো ইনস্টল করা নেই। বাকি সব কাজ করবে; লিংক পেস্ট করা যাবে।"
+
+msgid "The browser window needs WebKitGTK (the package webkit2gtk-4.1), which isn't installed. Everything else works; links can still be pasted."
+msgstr "ব্রাউজার উইন্ডোর জন্য WebKitGTK (webkit2gtk-4.1 প্যাকেজ) দরকার, যা ইনস্টল করা নেই। বাকি সব কাজ করবে; লিংক পেস্ট করা যাবে।"
+
+msgid "The browser window needs Microsoft Edge WebView2, which isn't installed. Everything else works; links can still be pasted."
+msgstr "ব্রাউজার উইন্ডোর জন্য Microsoft Edge WebView2 দরকার, যা ইনস্টল করা নেই। বাকি সব কাজ করবে; লিংক পেস্ট করা যাবে।"
+
+msgid "The browser window couldn't open"
+msgstr "ব্রাউজার উইন্ডো খোলা যায়নি"
+
+msgid "Sign-ins of the browser"
+msgstr "ব্রাউজারের সাইন-ইন"
+
+msgid "Kept on this computer only, and sent only to the site they belong to"
+msgstr "শুধু এই কম্পিউটারে থাকে, আর শুধু নিজের সাইটেই পাঠানো হয়"
+
+msgid "Deleted. The browser's own menu has “Sign out everywhere” for its pages."
+msgstr "মুছে ফেলা হয়েছে। ব্রাউজারের পাতাগুলো থেকে বের হতে তার নিজের মেনুতে “সব জায়গা থেকে সাইন আউট করুন” আছে।"
+
+msgid "Open in your browser"
+msgstr "আপনার ব্রাউজারে খুলুন"
+
+msgid "File"
+msgstr "ফাইল"
+
+msgid "This computer has no certificates to check websites with, so nothing online works. Install the package ca-certificates."
+msgstr "এই কম্পিউটারে ওয়েবসাইট যাচাই করার সার্টিফিকেট নেই, তাই অনলাইনের কিছুই কাজ করবে না। ca-certificates প্যাকেজটি ইনস্টল করুন।"
+
+msgid "Anonymous usage and crash reports"
+msgstr "নাম ছাড়া ব্যবহার ও ক্র্যাশের তথ্য"
+
+msgid "Helps to fix what breaks. Never links, titles, searches or file names."
+msgstr "সমস্যা ঠিক করতে সাহায্য করে। লিংক, শিরোনাম, সার্চ বা ফাইলের নাম কখনো পাঠানো হয় না।"

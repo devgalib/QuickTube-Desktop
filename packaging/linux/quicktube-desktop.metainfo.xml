@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.edureminder.quicktube_desktop</id>
+  <name>QuickTube Desktop</name>
+  <summary>Watch, listen and download</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="com.edureminder"><name>edureminder.com</name></developer>
+  <description>
+    <p>Watch videos and listen to music from YouTube and many other sites, and keep what you may keep. No account, no advertising.</p>
+    <p>Download only what you have the right to: your own videos, free works, or with the permission of whoever made them.</p>
+  </description>
+  <launchable type="desktop-id">quicktube-desktop.desktop</launchable>
+  <url type="homepage">https://github.com/devgalib/QuickTube-Desktop</url>
+  <provides>
+    <binary>quicktube-desktop</binary>
+    <mediatype>x-scheme-handler/quicktube</mediatype>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

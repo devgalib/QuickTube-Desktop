@@ -1,0 +1,159 @@
+import { Theme, App } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Icon, Label, Small, Heading, Title, Press, IconBtn, Btn, Chip, Notice, Spinner, Look, Scroll, Field, Shelf } from "widgets.slint";
+import { Card, Cards, Endless, CardShelf, ShelfData } from "cards.slint";
+
+export struct ChipData { text: string, on: bool }
+export struct HeadButton { action: string, text: string, icon: image, main: bool, on: bool }
+
+/// The page most places share: a title, buttons, chips, then cards.
+export global List {
+    in property <string> id;
+    in property <string> title;
+    in property <string> line;
+    in property <string> text;
+    in property <image> picture;
+    in property <bool> round-picture;
+    in property <image> banner;
+    in property <[HeadButton]> buttons;
+    in property <[ChipData]> chips;
+    in property <string> look: "tiles";
+    in property <bool> number;
+    in property <[Card]> cards;
+    in property <int> count;
+    /// ready, loading, empty, error
+    in property <string> state: "loading";
+    in property <image> note-icon;
+    in property <string> note-title;
+    in property <string> note-text;
+    in property <string> note-button;
+    in property <bool> loading-more;
+    in property <[ShelfData]> shelves;
+    in-out property <length> at;
+    callback chip(int);
+    callback near-end();
+    /// The cards of one shelf.
+    pure callback shelf-cards(string) -> [Card];
+}
+
+component Flow {
+    in property <[HeadButton]> items;
+    height: Theme.h;
+    Shelf {
+        content: l.preferred-width;
+        l := HorizontalLayout { x: 0; width: self.preferred-width; spacing: 8px; for b in root.items: Btn { text: b.text; icon: b.icon; look: b.main ? Look.primary : Look.normal; on: b.on; clicked => { App.run(b.action, ""); } } }
+    }
+}
+component Chips {
+    height: 30px * Theme.scale;
+    Shelf {
+        content: l.preferred-width;
+        l := HorizontalLayout { x: 0; width: self.preferred-width; spacing: 8px; for c[i] in List.chips: Chip { text: c.text; on: c.on; clicked => { List.chip(i); } } }
+    }
+}
+
+component Head inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    in property <length> side;
+    in property <bool> narrow: root.width < 640px;
+    private property <bool> big: List.picture.width > 0 || List.round-picture;
+    preferred-height: v.preferred-height;
+    v := VerticalLayout {
+        padding-top: 20px;
+        padding-bottom: 14px;
+        spacing: 14px;
+        alignment: start;
+        if List.banner.width > 0: Image { height: min(170px, root.width / 6.2); source: List.banner; image-fit: cover; }
+        if List.title != "": HorizontalLayout {
+            spacing: 16px;
+            if root.big: VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: List.round-picture ? 72px : root.narrow ? 120px : 200px;
+                    height: List.round-picture ? 72px : self.width * 9 / 16;
+                    border-radius: List.round-picture ? 36px : Theme.r-card;
+                    background: Theme.field;
+                    Image { width: 100%; height: 100%; source: List.picture; image-fit: cover; }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 3px;
+                horizontal-stretch: 1;
+                Title { text: List.title; wrap: word-wrap; max-lines: 2; accessible-role: text; }
+                if List.line != "": Small { text: List.line; font-size: Theme.f13; wrap: word-wrap; max-lines: 2; }
+                if List.text != "" && !root.narrow: Small { text: List.text; wrap: word-wrap; max-lines: 2; }
+            }
+            if !root.narrow: VerticalLayout { alignment: center; HorizontalLayout { spacing: 8px; for b in List.buttons: Btn { text: b.text; icon: b.icon; look: b.main ? Look.primary : Look.normal; on: b.on; clicked => { App.run(b.action, ""); } } } }
+        }
+        if root.narrow && List.buttons.length > 0: Flow { items: List.buttons; width: root.width; }
+        if List.chips.length > 0: Chips { }
+    }
+}
+export component ListPage inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    private property <length> side: root.width < 640px ? 14px : 26px;
+    if List.shelves.length == 0: e := Endless {
+        list: List.id;
+        cards: List.cards;
+        count: List.state == "loading" ? 24 : List.state == "ready" ? List.count : 0;
+        look: List.look;
+        number: List.number;
+        loading-more: List.loading-more;
+        side: root.side;
+        head: h.preferred-height;
+        at <=> List.at;
+        near-end => { if (List.state == "ready") { List.near-end(); } }
+        h := Head { side: root.side; width: root.width - 2 * root.side; height: self.preferred-height; y: 0; }
+    }
+    if List.shelves.length > 0: Scroll {
+        keys: true;
+        content: v.preferred-height;
+        at <=> List.at;
+        v := VerticalLayout {
+            y: 0;
+            alignment: start;
+            spacing: 14px;
+            padding-bottom: 24px;
+            HorizontalLayout { padding-left: root.side; padding-right: root.side; Head { side: root.side; } }
+            for s in List.shelves: CardShelf { title: s.title; list: s.id; look: s.look; cards: List.shelf-cards(s.id); count: s.count; more: s.more != ""; side: root.side; see-all => { App.run(s.more, s.id); } }
+        }
+    }
+    if List.state == "empty" || List.state == "error": Notice {
+        y: min(root.height * 0.3, 230px); height: self.min-height;
+        icon: List.note-icon; title: List.note-title; text: List.note-text; button: List.note-button;
+        second: List.state == "error" && App.offline ? @tr("Open downloads") : "";
+        clicked => { App.run("note", ""); }
+        second-clicked => { App.run("go", "downloads"); }
+    }
+    // Several picked: what can be done with them.
+    if Cards.picked > 0: Rectangle {
+        y: root.height - self.height - 16px;
+        width: min(root.width - 24px, l.preferred-width);
+        height: 52px * Theme.scale;
+        border-radius: Theme.r-panel;
+        background: Theme.raised;
+        border-width: 1px;
+        border-color: Theme.line;
+        drop-shadow-blur: 24px;
+        drop-shadow-color: #00000066;
+        TouchArea { }
+        l := HorizontalLayout {
+            padding: 9px;
+            spacing: 6px;
+            Label { text: @tr("{n} selected" | "{n} selected" % Cards.picked); min-width: 90px; horizontal-alignment: center; }
+            Btn { text: root.width > 560px ? @tr("Download") : ""; tip: @tr("Download"); icon: Icons.download; look: primary; clicked => { App.run("picked", "download"); } }
+            Btn { text: root.width > 700px ? @tr("Save to playlist") : ""; tip: @tr("Save to playlist"); icon: Icons.playlist-add; clicked => { App.run("picked", "playlist"); } }
+            Btn { text: root.width > 700px ? @tr("Copy links") : ""; tip: @tr("Copy links"); icon: Icons.content-copy; clicked => { App.run("picked", "copy"); } }
+            if List.id == "local" || List.id == "history" || List.id == "later": Btn { text: root.width > 700px ? @tr("Remove") : ""; tip: @tr("Remove"); icon: Icons.delete; clicked => { App.run("picked", "remove"); } }
+            IconBtn { icon: Icons.select-all; name: @tr("Select all"); clicked => { App.run("picked", "all"); } }
+            IconBtn { icon: Icons.close; name: @tr("Clear selection"); keys: "Esc"; clicked => { App.run("picked", "none"); } }
+        }
+    }
+}

@@ -1,0 +1,234 @@
+import { Theme, App } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Icon, Label, Small, Heading, Press, IconBtn, Btn, Chip, Notice, Spinner, Bone, Field, Look, Scroll, Check, Toggle } from "widgets.slint";
+
+export struct Format { title: string, info: string, size: string, badge: string, head: string, on: bool, best: bool }
+export struct Tick { text: string, on: bool, picture: image, video: bool }
+
+export global Sheet {
+    in property <bool> open;
+    /// loading, ready, error, items
+    in property <string> state;
+    in property <string> title;
+    in property <string> line;
+    in property <image> picture;
+    in property <[Format]> formats;
+    in property <bool> all;
+    in property <bool> has-more;
+    in property <string> error;
+    in property <string> error-title;
+    in property <string> details;
+    in-out property <bool> details-open;
+    in property <string> have;
+    in property <bool> can-cut;
+    in-out property <string> fold;
+    in-out property <float> cut-from;
+    in-out property <float> cut-to: 1;
+    in property <string> cut-a;
+    in property <string> cut-b;
+    in property <string> cut-line;
+    in property <[Tick]> later;
+    in property <string> later-line;
+    in property <bool> extras;
+    in property <[Tick]> languages;
+    in property <bool> has-captions;
+    in property <bool> captions-inside;
+    in property <bool> cover;
+    in property <[Tick]> items;
+    in property <int> items-on;
+    in property <string> button;
+    in property <bool> can-video;
+    in property <bool> as-video;
+    in property <string> browser-text;
+    callback run(string, int);
+    callback cut(string, string);
+    callback slide(float, float, bool);
+}
+
+component Fold {
+    in property <string> name;
+    in property <string> text;
+    in property <string> value;
+    in property <image> icon;
+    property <bool> open: Sheet.fold == name;
+    height: v.preferred-height;
+    Rectangle { border-radius: Theme.r-card; background: root.open ? Theme.card : transparent; border-width: 1px; border-color: Theme.line; }
+    v := VerticalLayout {
+        alignment: start;
+        Rectangle {
+            height: 42px * Theme.scale;
+            Press { name: root.text; radius: Theme.r-card; clicked => { Sheet.fold = root.open ? "" : root.name; } }
+            HorizontalLayout {
+                padding-left: 12px; padding-right: 10px; spacing: 10px;
+                VerticalLayout { alignment: center; Icon { source: root.icon; tint: Theme.dim; size: 19px * Theme.scale; } }
+                Label { text: root.text; font-size: Theme.f13; font-weight: 600; }
+                Small { text: root.value; horizontal-stretch: 1; horizontal-alignment: right; color: Theme.accent-text; font-weight: 600; }
+                VerticalLayout { alignment: center; Icon { source: Icons.expand-more; size: 19px * Theme.scale; tint: Theme.dim; transform-rotation: root.open ? 180deg : 0deg; } }
+            }
+        }
+        Rectangle { height: root.open ? inner.preferred-height : 0px; visible: root.open; clip: true; inner := VerticalLayout { y: 0; padding: 12px; padding-top: 4px; @children } }
+    }
+}
+
+component Knob {
+    in property <string> name;
+    callback by(float);
+    width: 16px; height: 16px;
+    accessible-role: slider;
+    accessible-label: name;
+    Rectangle { border-radius: 8px; background: Theme.accent; border-width: fs.has-focus ? 2px : 0px; border-color: Theme.text; }
+    fs := FocusScope { focus-on-click: false; key-pressed(e) => { if (e.text == Key.LeftArrow) { root.by(-0.005); return accept; } if (e.text == Key.RightArrow) { root.by(0.005); return accept; } reject } }
+}
+
+component Range inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    property <int> grab;
+    height: 30px;
+    function at(x: length) -> float { return clamp((x - 8px) / (root.width - 16px), 0, 1); }
+    Rectangle { x: 8px; width: parent.width - 16px; height: 5px; border-radius: 2.5px; background: Theme.line; }
+    Rectangle { x: 8px + (parent.width - 16px) * Sheet.cut-from; width: (parent.width - 16px) * max(0, Sheet.cut-to - Sheet.cut-from); height: 5px; background: Theme.accent; }
+    ta := TouchArea {
+        mouse-cursor: ew-resize;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down) { root.grab = abs(root.at(self.mouse-x) - Sheet.cut-from) < abs(root.at(self.mouse-x) - Sheet.cut-to) ? 1 : 2; root.drag(false); }
+            if (e.kind == PointerEventKind.up) { root.drag(true); root.grab = 0; }
+        }
+        moved => { if (self.pressed) { root.drag(false); } }
+    }
+    function drag(end: bool) {
+        if (grab == 1) { Sheet.cut-from = min(at(ta.mouse-x), Sheet.cut-to - 0.002); }
+        if (grab == 2) { Sheet.cut-to = max(at(ta.mouse-x), Sheet.cut-from + 0.002); }
+        Sheet.slide(Sheet.cut-from, Sheet.cut-to, end);
+    }
+    Knob { x: (parent.width - 16px) * Sheet.cut-from; name: @tr("Start"); by(d) => { Sheet.cut-from = clamp(Sheet.cut-from + d, 0, Sheet.cut-to - 0.002); Sheet.slide(Sheet.cut-from, Sheet.cut-to, true); } }
+    Knob { x: (parent.width - 16px) * Sheet.cut-to; name: @tr("End"); by(d) => { Sheet.cut-to = clamp(Sheet.cut-to + d, Sheet.cut-from + 0.002, 1); Sheet.slide(Sheet.cut-from, Sheet.cut-to, true); } }
+}
+component FormatRow {
+    in property <Format> f;
+    in property <int> i;
+    height: (f.head == "" ? 0px : 30px * Theme.scale) + 46px * Theme.scale;
+    if f.head != "": Small { x: 4px; y: 6px; text: root.f.head; font-weight: 700; }
+    Rectangle {
+        y: root.height - self.height; height: 44px * Theme.scale;
+        Rectangle { border-radius: Theme.r-control + 1px; background: root.f.on ? Theme.select : Theme.card; border-width: root.f.on ? 2px : 1px; border-color: root.f.on ? Theme.accent : Theme.line; }
+        Press { name: root.f.title + ", " + root.f.info + ", " + root.f.size; checkable: true; checked: root.f.on; clicked => { Sheet.run("format", root.i); } }
+        HorizontalLayout {
+            padding-left: 13px; padding-right: 13px; spacing: 8px;
+            Label { text: root.f.title; font-weight: 700; font-size: Theme.f13; }
+            if root.f.badge != "": VerticalLayout { alignment: center; Rectangle { width: bt.preferred-width + 12px; height: bt.preferred-height + 4px; border-radius: 5px; background: root.f.best ? Theme.accent : Theme.field; bt := Text { text: root.f.badge; font-size: Theme.f11; font-weight: 700; color: root.f.best ? Theme.on-accent : Theme.dim; } } }
+            Small { text: root.f.info; horizontal-stretch: 1; }
+            Small { text: root.f.size; font-weight: 600; color: Theme.text; }
+        }
+    }
+}
+
+export component SheetLayer inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    private property <bool> whole: root.width < 640px;
+    Rectangle { background: Theme.shade; TouchArea { clicked => { Sheet.run("close", 0); } scroll-event(e) => { accept } } }
+    fs := FocusScope {
+        init => { self.focus(); }
+        key-pressed(e) => {
+            if (e.text == Key.Escape) { Sheet.run("close", 0); return accept; }
+            if (e.text == Key.Return) { Sheet.run("start", 0); return accept; }
+            if (e.text == Key.DownArrow) { Sheet.run("move", 1); return accept; }
+            if (e.text == Key.UpArrow) { Sheet.run("move", -1); return accept; }
+            accept
+        }
+        Rectangle {
+            x: root.width - self.width;
+            width: root.whole ? root.width : min(root.width, 470px * Theme.scale);
+            background: Theme.raised;
+            Rectangle { x: 0; width: 1px; background: Theme.line; }
+            TouchArea { }
+            VerticalLayout {
+                HorizontalLayout { height: 50px * Theme.scale; padding-left: 18px; padding-right: 8px; Heading { text: Sheet.state == "items" ? @tr("Choose what to save") : @tr("Download"); horizontal-stretch: 1; } VerticalLayout { alignment: center; IconBtn { icon: Icons.close; name: @tr("Close"); keys: "Esc"; clicked => { Sheet.run("close", 0); } } } }
+                Scroll {
+                    vertical-stretch: 1;
+                    content: v.preferred-height;
+                    v := VerticalLayout {
+                        y: 0; alignment: start;
+                        padding-left: 18px; padding-right: 18px; padding-bottom: 18px;
+                        spacing: 12px;
+                        if Sheet.state != "error": HorizontalLayout {
+                            spacing: 12px; height: 74px;
+                            Rectangle { width: 124px; height: 70px; border-radius: 9px; background: Theme.field; clip: true; Image { width: 100%; height: 100%; source: Sheet.picture; image-fit: ImageFit.cover; } }
+                            VerticalLayout { alignment: center; spacing: 4px; Label { text: Sheet.title; font-weight: 700; wrap: word-wrap; max-lines: 2; } Small { text: Sheet.line; } }
+                        }
+                        if Sheet.have != "": Rectangle {
+                            height: hv.preferred-height;
+                            border-radius: Theme.r-card; background: Theme.select;
+                            hv := HorizontalLayout { padding: 11px; spacing: 10px; VerticalLayout { alignment: center; Icon { source: Icons.check-circle; tint: Theme.good; } } VerticalLayout { alignment: center; horizontal-stretch: 1; Label { text: @tr("Already downloaded"); font-size: Theme.f13; font-weight: 700; } Small { text: Sheet.have; wrap: word-wrap; } } VerticalLayout { alignment: center; Btn { text: @tr("Play"); icon: Icons.play; clicked => { Sheet.run("play-have", 0); } } } }
+                        }
+                        if Sheet.state == "loading": VerticalLayout { spacing: 8px; HorizontalLayout { spacing: 10px; alignment: start; Spinner { size: 18px; } Small { text: @tr("Looking for the video…"); } } for i in 5: Bone { height: 44px * Theme.scale; } }
+                        if Sheet.state == "error": VerticalLayout {
+                            spacing: 12px;
+                            Notice { icon: Icons.error; title: Sheet.error-title; text: Sheet.error; button: @tr("Try again"); second: Sheet.browser-text; clicked => { Sheet.run("again", 0); } second-clicked => { Sheet.run("browser", 0); } }
+                            if Sheet.details != "": Btn { look: ghost; text: Sheet.details-open ? @tr("Hide technical details") : @tr("Technical details"); clicked => { Sheet.details-open = !Sheet.details-open; } }
+                            if Sheet.details-open: Rectangle { border-radius: Theme.r-card; background: Theme.card; height: dt.preferred-height + 20px; dt := TextInput { x: 10px; y: 10px; width: parent.width - 20px; read-only: true; single-line: false; wrap: word-wrap; text: Sheet.details; color: Theme.dim; font-size: Theme.f12; selection-background-color: Theme.accent.with-alpha(45%); selection-foreground-color: Theme.text; } }
+                            if Sheet.details-open: HorizontalLayout { alignment: start; Btn { text: @tr("Copy"); icon: Icons.content-copy; clicked => { Sheet.run("copy-details", 0); } } }
+                        }
+                        if Sheet.state == "ready": VerticalLayout {
+                            spacing: 2px;
+                            for f[i] in Sheet.formats: FormatRow { f: f; i: i; }
+                            if Sheet.has-more: Btn { look: ghost; text: Sheet.all ? @tr("Fewer formats") : @tr("All formats"); clicked => { Sheet.run("all", 0); } }
+                        }
+                        if Sheet.state == "items": Rectangle {
+                            property <int> cols: max(2, floor((self.width + 8px) / 128px));
+                            property <length> cell: (self.width - (cols - 1) * 8px) / cols;
+                            height: ceil(Sheet.items.length / cols) * (cell + 8px);
+                            for t[i] in Sheet.items: Rectangle {
+                                x: mod(i, parent.cols) * (parent.cell + 8px); y: floor(i / parent.cols) * (parent.cell + 8px);
+                                width: parent.cell; height: parent.cell;
+                                border-radius: 9px; clip: true; background: Theme.field;
+                                if t.picture.width == 0: Icon { source: t.video ? Icons.movie : Icons.image; tint: Theme.dim; size: 28px; }
+                                Image { width: 100%; height: 100%; source: t.picture; image-fit: ImageFit.cover; opacity: t.on ? 1 : 0.45; }
+                                if t.video: Icon { source: Icons.play-circle; tint: white; size: 30px; }
+                                Rectangle { border-radius: 9px; border-width: t.on ? 3px : 0px; border-color: Theme.accent; }
+                                Press { name: t.text; radius: 9px; checkable: true; checked: t.on; clicked => { Sheet.run("item", i); } }
+                                Check { x: 7px; y: 7px; on: t.on; tab: false; name: t.text; clicked => { Sheet.run("item", i); } }
+                            }
+                        }
+                        if Sheet.can-video && Sheet.state != "loading" && Sheet.state != "error": HorizontalLayout { spacing: 10px; Label { text: @tr("Make one video from the photos and the music"); font-size: Theme.f13; horizontal-stretch: 1; wrap: word-wrap; } VerticalLayout { alignment: center; Toggle { on: Sheet.as-video; name: @tr("Make a video"); toggled(o) => { Sheet.run("as-video", o ? 1 : 0); } } } }
+                        if Sheet.state == "ready" && Sheet.can-cut: Fold {
+                            name: "cut"; text: @tr("Only a part"); icon: Icons.content-cut; value: Sheet.cut-line;
+                            Range { }
+                            HorizontalLayout {
+                                spacing: 10px;
+                                Field { horizontal-stretch: 1; name: @tr("Start"); text: Sheet.cut-a; align: center; accepted(t) => { Sheet.cut(t, b.text); } }
+                                VerticalLayout { alignment: center; Small { text: "–"; } }
+                                b := Field { horizontal-stretch: 1; name: @tr("End"); text: Sheet.cut-b; align: center; accepted(t) => { Sheet.cut("", t); } }
+                                VerticalLayout { alignment: center; Btn { text: @tr("Whole video"); look: ghost; clicked => { Sheet.run("uncut", 0); } } }
+                            }
+                        }
+                        if (Sheet.state == "ready" || Sheet.state == "items"): Fold {
+                            name: "later"; text: @tr("Download later"); icon: Icons.schedule; value: Sheet.later-line;
+                            VerticalLayout { spacing: 4px; for t[i] in Sheet.later: Rectangle { height: 34px * Theme.scale; Press { name: t.text; checkable: true; checked: t.on; clicked => { Sheet.run("later", i); } } HorizontalLayout { padding-left: 6px; spacing: 10px; VerticalLayout { alignment: center; Check { round: true; on: t.on; tab: false; name: t.text; clicked => { Sheet.run("later", i); } } } Label { text: t.text; font-size: Theme.f13; horizontal-stretch: 1; } } } }
+                        }
+                        if Sheet.state == "ready" && Sheet.extras: Fold {
+                            name: "extras"; text: @tr("Extras"); icon: Icons.tune;
+                            VerticalLayout {
+                                spacing: 10px;
+                                if Sheet.languages.length > 0: Small { text: @tr("Sound languages (all go into one file)"); font-weight: 700; }
+                                for t[i] in Sheet.languages: HorizontalLayout { spacing: 10px; Check { on: t.on; name: t.text; clicked => { Sheet.run("language", i); } } Label { text: t.text; font-size: Theme.f13; horizontal-stretch: 1; } }
+                                if Sheet.has-captions: HorizontalLayout { spacing: 10px; Label { text: @tr("Put the captions inside the video"); font-size: Theme.f13; horizontal-stretch: 1; wrap: word-wrap; } VerticalLayout { alignment: center; Toggle { on: Sheet.captions-inside; name: @tr("Captions inside"); toggled(o) => { Sheet.run("inside", o ? 1 : 0); } } } }
+                                HorizontalLayout { spacing: 10px; Label { text: @tr("Save the picture beside the file"); font-size: Theme.f13; horizontal-stretch: 1; wrap: word-wrap; } VerticalLayout { alignment: center; Toggle { on: Sheet.cover; name: @tr("Save the picture"); toggled(o) => { Sheet.run("cover", o ? 1 : 0); } } } }
+                            }
+                        }
+                    }
+                }
+                if Sheet.state == "ready" || Sheet.state == "items": Rectangle {
+                    height: 66px * Theme.scale;
+                    Rectangle { y: 0; height: 1px; background: Theme.line; }
+                    HorizontalLayout { padding: 12px; padding-left: 18px; padding-right: 18px; Btn { h: 42px * Theme.scale; horizontal-stretch: 1; look: brand; icon: Icons.download; text: Sheet.button; tip: "Enter"; clicked => { Sheet.run("start", 0); } } }
+                }
+            }
+        }
+    }
+}

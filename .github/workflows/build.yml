@@ -1,0 +1,247 @@
+name: Build and release
+
+# Every push to main is checked, built for all systems and published as the newest release. Pull requests are checked and
+# built, but nothing is published. Changes to texts only (*.md, docs/) don't make a release.
+# The files' names never change: see "Download links" in docs/RELEASING.md.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**", ".github/ISSUE_TEMPLATE/**"]
+  pull_request:
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  # A release that has begun is finished; for a pull request only its newest state counts.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  NUMBER: ${{ github.run_number }}
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    container: debian:12
+    timeout-minutes: 60
+    steps:
+      - &linux-system
+        name: System packages
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential ca-certificates cmake curl git pkg-config python3 \
+            libfontconfig-dev libxkbcommon-dev libwebkit2gtk-4.1-dev libmpv2 ffmpeg \
+            rpm dpkg-dev desktop-file-utils appstream
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &linux-rust
+        name: Rust
+        run: |
+          curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --component clippy,rustfmt
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: check-${{ hashFiles('Cargo.lock') }}
+      - name: Format, clippy, tests
+        run: scripts/check.sh
+
+  linux:
+    name: Linux ${{ matrix.arch }}
+    strategy:
+      matrix:
+        include:
+          - { arch: x64, os: ubuntu-latest }
+          - { arch: arm64, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
+    # Built on Debian 12, the oldest system with libmpv 2, so that the packages also run on newer ones.
+    container: debian:12
+    timeout-minutes: 90
+    steps:
+      - *linux-system
+      - *checkout
+      - *linux-rust
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: linux-${{ matrix.arch }}-${{ hashFiles('Cargo.lock') }}
+      - name: Version
+        run: python3 scripts/set-version.py "$NUMBER"
+      - name: Release build
+        env: &reports
+          QT_GA_ID: ${{ github.event_name != 'pull_request' && vars.QT_GA_ID || '' }}
+          QT_GA_KEY: ${{ github.event_name != 'pull_request' && secrets.QT_GA_KEY || '' }}
+        run: scripts/release.sh
+      - name: Packages
+        run: |
+          scripts/package-linux.sh
+          desktop-file-validate packaging/linux/*.desktop
+          mkdir /tmp/unpacked && dpkg-deb -x dist/*.deb /tmp/unpacked
+          appstreamcli validate --no-net /tmp/unpacked/usr/share/metainfo/*.xml
+      - name: Install the .deb
+        run: |
+          apt-get install -y --no-install-recommends ./dist/*.deb
+          quicktube-desktop --version
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-linux-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  macos:
+    name: macOS ${{ matrix.arch }}
+    strategy:
+      matrix:
+        include:
+          - { arch: arm64, os: macos-15 }
+          - { arch: x64, os: macos-15-intel }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    steps:
+      - *checkout
+      - name: Tools
+        run: |
+          rustup toolchain install stable --profile minimal
+          brew install --quiet mpv ffmpeg dylibbundler
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: macos-${{ matrix.arch }}-${{ hashFiles('Cargo.lock') }}
+      - name: Version
+        run: python3 scripts/set-version.py "$NUMBER"
+      - name: Release build
+        env: *reports
+        run: scripts/release.sh
+      - name: Package
+        run: scripts/package-macos.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-macos-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  windows:
+    name: Windows programs
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      # No separate Visual C++ runtime to install.
+      RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - *checkout
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: windows-${{ hashFiles('Cargo.lock') }}
+      - name: Version
+        run: python scripts/set-version.py $env:NUMBER
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - name: Release build
+        env: *reports
+        run: cargo build --release --locked -p qt-app -p qt-browser
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-programs
+          path: target/release/quicktube-*.exe
+          if-no-files-found: error
+
+  windows-packages:
+    name: Windows packages
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - *checkout
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends nsis 7zip
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-programs
+          path: programs
+      - run: |
+          python3 scripts/set-version.py "$NUMBER"
+          scripts/package-windows.sh programs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-windows
+          path: dist/*
+          if-no-files-found: error
+
+  windows-install:
+    # Installs, starts and removes the packed app on a clean Windows.
+    name: Windows install test
+    needs: windows-packages
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages-windows
+      - shell: pwsh
+        run: |
+          $setup = (Get-ChildItem *-setup.exe).FullName
+          if ((Start-Process $setup /S -Wait -PassThru).ExitCode -ne 0) { throw "the installer failed" }
+          $home_ = "$env:LOCALAPPDATA\Programs\QuickTube Desktop"
+          foreach ($f in "quicktube-desktop.exe", "libmpv-2.dll", "tools\ffmpeg.exe", "licences\LICENSE.txt") {
+            if (-not (Test-Path "$home_\$f")) { throw "$f is missing" }
+          }
+          if ((Start-Process "$home_\quicktube-desktop.exe" --version -Wait -PassThru).ExitCode -ne 0) { throw "the app doesn't start" }
+          Start-Process "$home_\uninstall.exe" "/S _?=$home_" -Wait
+          if (Test-Path "$home_\quicktube-desktop.exe") { throw "the app is still there" }
+          if (Test-Path "HKCU:\Software\Classes\quicktube") { throw "the link handler is still there" }
+
+  release:
+    name: Publish the release
+    needs: [check, linux, macos, windows-packages, windows-install]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - *checkout
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: packages-*
+          path: packages
+      - name: Lasting names, checksums, latest.json
+        run: |
+          version="$(python3 scripts/set-version.py "$NUMBER")"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          python3 scripts/collect-release.py packages out "$version" "$GITHUB_REPOSITORY"
+      # Proof, signed by GitHub, that these files were built here from this source: gh attestation verify FILE -R REPO
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: out/*
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$VERSION"
+          # A second try of the same run replaces what the first one left behind.
+          if [ "$(gh release view "$tag" --json isDraft -q .isDraft 2>/dev/null)" = true ]; then gh release delete "$tag" --yes; fi
+          sed "s/@VERSION@/$VERSION/g" .github/release-notes.md > notes.md
+          gh release create "$tag" out/* --draft --target "$GITHUB_SHA" --title "QuickTube Desktop $VERSION" --notes-file notes.md --generate-notes
+          # Visible only once every file is there, so the lasting links never miss one.
+          gh release edit "$tag" --draft=false --latest

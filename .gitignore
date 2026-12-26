@@ -1,0 +1,13 @@
+/target/
+/.dev/
+/dist/
+*.log
+.env
+*.pem
+*.key
+*.pfx
+*.jks
+# The first brief and its pictures stay on the computer they were written on.
+/PROMPT.md
+/CLAUDE.md
+/docs/reference-screenshots/

@@ -1,0 +1,52 @@
+[package]
+name = "qt-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "QuickTube for computers: watch, listen and download"
+[[bin]]
+name = "quicktube-desktop"
+path = "src/main.rs"
+[lints.rust]
+unsafe_code = "deny"
+[lints.clippy]
+match_overlapping_arm = "allow"
+[features]
+live = ["qt-ui/live"]
+[dependencies]
+qt-model.workspace = true
+qt-common.workspace = true
+qt-bridge.workspace = true
+qt-net.workspace = true
+qt-youtube.workspace = true
+qt-extract.workspace = true
+qt-store.workspace = true
+qt-download.workspace = true
+qt-player = { workspace = true, features = ["slint"] }
+qt-feed.workspace = true
+qt-ui.workspace = true
+slint = { version = "1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-femtovg", "accessibility", "unstable-winit-030"] }
+tokio.workspace = true
+futures-util.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+getrandom = "0.4"
+regex.workspace = true
+log.workspace = true
+image.workspace = true
+sha2.workspace = true
+argon2.workspace = true
+base64.workspace = true
+chrono.workspace = true
+paste = "1.0"
+fs4.workspace = true
+url.workspace = true
+arboard = { version = "3.7", default-features = false, features = ["wayland-data-control"] }
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
+notify-rust = { version = "4.19", default-features = false, features = ["z"] }
+keepawake = "0.6"
+souvlaki = { version = "0.9", default-features = false, features = ["use_zbus"] }
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"

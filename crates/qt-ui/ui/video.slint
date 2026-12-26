@@ -1,0 +1,238 @@
+import { Theme, App } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Icon, Label, Small, Heading, Title, Press, IconBtn, Btn, Chip, Notice, Spinner, Bone, Look, Scroll, Toggle, Shelf } from "widgets.slint";
+import { Card, Cards, Row } from "cards.slint";
+import { Player, PlayerView, Mark } from "player.slint";
+
+export struct Remark { author: string, text: string, likes: string, date: string, replies: string, indent: bool, picture: image, letter: string, open: bool, busy: bool }
+
+export global Watch {
+    in property <string> title;
+    in property <string> line;
+    in property <string> channel;
+    in property <string> followers;
+    in property <image> avatar;
+    in property <bool> followed;
+    in property <bool> loading;
+    in property <string> likes;
+    in property <bool> saved;
+    in property <styled-text> about;
+    in property <bool> has-about;
+    in-out property <bool> about-open;
+    in property <[Mark]> chapters;
+    in property <[string]> chapter-times;
+    in property <[Remark]> remarks;
+    in property <bool> remarks-more;
+    in property <bool> remarks-busy;
+    in property <string> remarks-note;
+    in property <[Card]> related;
+    in property <string> queue-title;
+    in property <[Card]> queue;
+    in property <bool> autoplay;
+    in property <bool> local;
+    in property <string> details;
+    in-out property <length> at;
+    callback link(string);
+    callback replies(int);
+    callback chapter(int);
+}
+
+component About {
+    height: v.preferred-height;
+    Rectangle { border-radius: Theme.r-card; background: Theme.card; border-width: 1px; border-color: Theme.line; }
+    if !Watch.about-open: TouchArea { mouse-cursor: pointer; clicked => { Watch.about-open = true; } }
+    v := VerticalLayout {
+        padding: 14px;
+        spacing: 8px;
+        alignment: start;
+        Label { text: Watch.line; font-size: Theme.f13; font-weight: 700; wrap: word-wrap; }
+        if Watch.has-about: Rectangle {
+            clip: true;
+            height: Watch.about-open ? st.preferred-height : min(st.preferred-height, 50px * Theme.scale);
+            st := StyledText {
+                y: 0; width: parent.width;
+                text: Watch.about;
+                default-color: Theme.text;
+                default-font-size: Theme.f13;
+                link-color: Theme.accent-text;
+                selectable: true;
+                selection-background-color: Theme.accent.with-alpha(45%);
+                selection-foreground-color: Theme.text;
+                link-clicked(l) => { Watch.link(l); }
+            }
+        }
+        if Watch.has-about: HorizontalLayout { alignment: start; Btn { h: 28px * Theme.scale; look: ghost; text: Watch.about-open ? @tr("Show less") : @tr("Show more"); clicked => { Watch.about-open = !Watch.about-open; } } }
+    }
+}
+
+component Comments {
+    preferred-height: v.preferred-height;
+    height: v.preferred-height;
+    v := VerticalLayout {
+        alignment: start;
+        spacing: 16px;
+        Heading { text: @tr("Comments"); }
+        if Watch.remarks-note != "": Small { text: Watch.remarks-note; font-size: Theme.f13; wrap: word-wrap; }
+        for r[i] in Watch.remarks: HorizontalLayout {
+            padding-left: r.indent ? 46px : 0px;
+            spacing: 12px;
+            VerticalLayout { alignment: start; Rectangle { width: 34px; height: 34px; border-radius: 17px; background: Theme.field; Text { text: r.letter; color: Theme.dim; font-weight: 700; } Image { width: 100%; height: 100%; source: r.picture; } } }
+            VerticalLayout {
+                spacing: 3px;
+                horizontal-stretch: 1;
+                Small { text: r.author == "" ? r.date : r.author + "  ·  " + r.date; font-weight: 600; }
+                Text { text: r.text; color: Theme.text; font-size: Theme.f13; wrap: word-wrap; font-weight: 500; }
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 6px;
+                    if r.likes != "": HorizontalLayout { spacing: 5px; VerticalLayout { alignment: center; Icon { source: Icons.thumb-up; size: 14px; tint: Theme.dim; } } Small { text: r.likes; } }
+                    if r.replies != "": Btn { h: 28px * Theme.scale; look: ghost; text: r.busy ? @tr("Loading…") : r.open ? @tr("Hide replies") : r.replies; clicked => { Watch.replies(i); } }
+                }
+            }
+        }
+        if Watch.remarks-busy: HorizontalLayout { alignment: center; Spinner { } }
+    }
+}
+
+component Info {
+    in property <bool> small;
+    preferred-height: v.preferred-height;
+    height: v.preferred-height;
+    v := VerticalLayout {
+        alignment: start;
+        spacing: 14px;
+        Text { text: Watch.title; color: Theme.text; font-size: root.small ? Theme.f17 : 20px * Theme.scale; font-weight: 800; wrap: word-wrap; }
+        if !Watch.local: HorizontalLayout {
+            spacing: 12px;
+            Rectangle {
+                horizontal-stretch: 1; min-width: 150px; height: 44px * Theme.scale;
+                HorizontalLayout {
+                    spacing: 11px;
+                    VerticalLayout { alignment: center; Rectangle { width: 42px; height: 42px; border-radius: 21px; background: Theme.field; Image { width: 100%; height: 100%; source: Watch.avatar; } } }
+                    VerticalLayout { alignment: center; Label { text: Watch.channel; font-weight: 700; } if Watch.followers != "": Small { text: Watch.followers; } if Watch.loading && Watch.channel == "": Bone { width: 130px; height: 13px; } }
+                }
+                Press { shade: false; name: Watch.channel; clicked => { App.run("channel", ""); } }
+            }
+            if !root.small: VerticalLayout { alignment: center; Btn { text: Watch.followed ? @tr("Subscribed") : @tr("Subscribe"); icon: Watch.followed ? Icons.check : Icons.add; on: Watch.followed; clicked => { App.run("follow", ""); } } }
+        }
+        Rectangle {
+            height: Theme.h;
+            Shelf {
+                content: hl.preferred-width;
+                hl := HorizontalLayout {
+                    x: 0; width: self.preferred-width;
+                    spacing: 8px;
+                    if !Watch.local: Btn { text: @tr("Download"); icon: Icons.download; look: brand; tip: @tr("Download") + "   Ctrl+D"; clicked => { App.run("video-download", ""); } }
+                    if root.small && !Watch.local: Btn { text: Watch.followed ? @tr("Subscribed") : @tr("Subscribe"); icon: Watch.followed ? Icons.check : Icons.add; on: Watch.followed; clicked => { App.run("follow", ""); } }
+                    if !Watch.local: Btn { text: Watch.saved ? @tr("Saved") : @tr("Watch later"); icon: Watch.saved ? Icons.check : Icons.schedule; on: Watch.saved; clicked => { App.run("later", ""); } }
+                    if !Watch.local: Btn { text: @tr("Save"); icon: Icons.playlist-add; tip: @tr("Save to a playlist"); clicked => { App.run("video-playlist", ""); } }
+                    Btn { text: Watch.local ? @tr("Show in folder") : @tr("Share"); icon: Watch.local ? Icons.folder : Icons.share; tip: Watch.local ? "" : @tr("Copy this video's link"); clicked => { App.run(Watch.local ? "video-folder" : "video-share", ""); } }
+                    Btn { text: @tr("Listen"); icon: Icons.headphones; on: Player.music; tip: @tr("Only the sound, without the picture"); clicked => { Player.run("listen"); } }
+                    if Watch.local: Btn { text: @tr("Save the sound"); icon: Icons.audio-file; tip: @tr("Make a sound file from this video"); clicked => { App.run("extract", ""); } }
+                    if Watch.likes != "": HorizontalLayout { spacing: 6px; padding-left: 8px; VerticalLayout { alignment: center; Icon { source: Icons.thumb-up; size: 18px; tint: Theme.dim; } } Label { text: Watch.likes; font-size: Theme.f13; color: Theme.dim; } }
+                }
+            }
+        }
+        if !Watch.local && Watch.line != "": About { }
+        if Watch.local: Label { text: Watch.details; font-size: Theme.f13; color: Theme.dim; wrap: word-wrap; }
+        if Watch.loading && !Watch.local && Watch.line == "": Bone { height: 90px; border-radius: Theme.r-card; }
+        if Watch.chapters.length > 0: VerticalLayout {
+            spacing: 6px;
+            Heading { text: @tr("Chapters"); }
+            for c[i] in Watch.chapters: Rectangle {
+                height: 34px * Theme.scale;
+                property <bool> here: Player.position >= c.at && Player.position < c.end;
+                Rectangle { border-radius: Theme.r-control; background: parent.here ? Theme.select : transparent; }
+                Press { name: c.title; clicked => { Watch.chapter(i); } }
+                HorizontalLayout { padding-left: 10px; spacing: 12px; Label { width: 56px * Theme.scale; text: Watch.chapter-times[i]; color: Theme.accent-text; font-size: Theme.f13; font-weight: 700; } Label { text: c.title; font-size: Theme.f13; horizontal-stretch: 1; } }
+            }
+        }
+    }
+}
+
+component Next {
+    in property <int> limit: 100;
+    private property <length> rh: 84px * Theme.scale;
+    preferred-height: v.preferred-height;
+    height: v.preferred-height;
+    v := VerticalLayout {
+        alignment: start;
+        spacing: 10px;
+        if Watch.queue.length > 0: Rectangle {
+            property <length> inner: min(5, Watch.queue.length) * 66px * Theme.scale;
+            height: 46px * Theme.scale + inner + 8px;
+            border-radius: Theme.r-card; background: Theme.card; border-width: 1px; border-color: Theme.line;
+            HorizontalLayout { y: 0; height: 44px * Theme.scale; padding-left: 14px; padding-right: 6px; Label { text: Watch.queue-title; font-weight: 700; horizontal-stretch: 1; } Small { text: Player.queue; } VerticalLayout { alignment: center; IconBtn { icon: Icons.shuffle; on: Player.shuffle; name: @tr("Shuffle"); clicked => { Player.run("shuffle"); } } } }
+            Scroll {
+                x: 4px; width: parent.width - 8px; y: 44px * Theme.scale; height: parent.inner;
+                content: Watch.queue.length * 66px * Theme.scale;
+                for c[i] in Watch.queue: Row { x: 0; y: i * 66px * Theme.scale; width: parent.width - 12px; height: 64px * Theme.scale; c: c; list: "queue"; index: i; }
+            }
+        }
+        HorizontalLayout {
+            Heading { text: Watch.local ? @tr("In this folder") : @tr("Up next"); horizontal-stretch: 1; }
+            if !Watch.local: Small { text: @tr("Autoplay") + "  "; }
+            if !Watch.local: VerticalLayout { alignment: center; Toggle { on: Watch.autoplay; name: @tr("Play the next video by itself"); toggled(v) => { App.run("autoplay", v ? "1" : ""); } } }
+        }
+        if Watch.related.length == 0 && Watch.loading: VerticalLayout { spacing: 4px; for i in 7: Row { height: root.rh; } }
+        Rectangle {
+            height: min(root.limit, Watch.related.length) * root.rh;
+            for c[i] in Watch.related: Row { visible: i < root.limit; x: 0; y: i * root.rh; height: root.rh - 4px; c: c; list: "related"; index: i; }
+        }
+    }
+}
+
+export component VideoPage inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 100px;
+    max-width: 100000px;
+    horizontal-stretch: 1;
+    private property <bool> two: root.width >= 940px && !Player.theatre;
+    private property <length> pad: root.width < 640px ? 0px : 24px;
+    private property <length> side: root.width < 640px ? 14px : 24px;
+    private property <length> right: clamp(root.width * 0.28, 330px, 420px);
+    private property <length> main: two ? root.width - 2 * pad - right - 24px : root.width - 2 * pad;
+    private property <length> ph: Player.theatre ? min(root.width * 9 / 16, root.height * 0.82) : min(main * 9 / 16, max(220px, root.height * 0.78));
+    s := Scroll {
+        keys: true;
+        content: (root.two ? max(left.height + left.y, nx.height + nx.y) : cm.y + cm.height) + 30px;
+        at <=> Watch.at;
+        property <bool> end: Watch.remarks-more && -self.at + self.page > (root.two ? left.y + left.height : cm.y + cm.height) - 500px;
+        changed end => { if (self.end) { App.run("more-comments", ""); } }
+        Rectangle {
+            Rectangle {
+                x: Player.theatre ? 0 : root.pad;
+                y: root.pad == 0px || Player.theatre ? 0 : 18px;
+                width: Player.theatre ? root.width : root.main;
+                height: root.ph;
+                border-radius: root.pad == 0px || Player.theatre ? 0 : Theme.r-card;
+                background: black;
+                clip: true;
+                PlayerView { }
+            }
+            left := VerticalLayout {
+                x: root.side;
+                y: root.ph + (root.pad == 0px || Player.theatre ? 0px : 18px) + 16px;
+                width: root.two ? root.main : root.width - 2 * root.side;
+                height: self.preferred-height;
+                alignment: start;
+                spacing: 24px;
+                Info { small: root.width < 640px; }
+                if !Watch.local && root.two: Comments { }
+            }
+            nx := Next {
+                x: root.two ? root.width - root.pad - root.right : root.side;
+                y: root.two ? 18px : left.y + left.height + 24px;
+                width: root.two ? root.right : root.width - 2 * root.side;
+                limit: root.two ? 100 : 8;
+            }
+            cm := Rectangle {
+                x: root.side; width: root.width - 2 * root.side;
+                y: nx.y + nx.height + 24px;
+                height: !root.two && !Watch.local ? cc.preferred-height : 0px;
+                visible: !root.two && !Watch.local;
+                cc := Comments { width: parent.width; }
+            }
+        }
+    }
+}

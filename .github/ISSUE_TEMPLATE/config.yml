@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Problem with the Android app
+    url: https://github.com/devgalib/QuickTube/issues/new/choose
+    about: The phone app has its own project.

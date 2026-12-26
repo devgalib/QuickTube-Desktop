@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=QuickTube Desktop Browser
+Name[bn]=QuickTube Desktop ব্রাউজার
+Comment=Finds the videos on a page
+Exec=/usr/lib/quicktube-desktop/quicktube-browser %u
+Icon=quicktube-desktop
+Terminal=false
+NoDisplay=true
+StartupWMClass=com.edureminder.quicktube.browser
+Categories=AudioVideo;Video;

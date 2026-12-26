@@ -1,0 +1,27 @@
+[package]
+name = "qt-download"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+[lints]
+workspace = true
+[dependencies]
+qt-model.workspace = true
+qt-common.workspace = true
+qt-net.workspace = true
+qt-extract.workspace = true
+qt-store.workspace = true
+tokio.workspace = true
+futures-util.workspace = true
+serde_json.workspace = true
+regex.workspace = true
+thiserror.workspace = true
+log.workspace = true
+fs4.workspace = true
+lofty.workspace = true
+image.workspace = true
+chrono.workspace = true
+[dev-dependencies]
+tempfile.workspace = true
+sha2.workspace = true
