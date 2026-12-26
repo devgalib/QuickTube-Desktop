@@ -702,6 +702,8 @@ impl Browser {
             Msg::SignInDone => {
                 let done = self.sign_in.take();
                 if done.is_some() {
+                    // Elsewhere the sign-in window holds nothing to close.
+                    #[cfg_attr(not(target_os = "linux"), allow(clippy::drop_non_drop))]
                     drop(done);
                     // The page behind now knows the user.
                     let url = self.tab().url.clone();
