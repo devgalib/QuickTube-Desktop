@@ -29,7 +29,10 @@ fn sources() -> &'static PathBuf {
             assert!(ok, "{args:?}");
         };
         let s = |l: &[&str]| l.iter().map(|x| x.to_string()).collect::<Vec<_>>();
-        let h264 = ["-c:v", "libopenh264", "-b:v", "300k", "-g", "25"];
+        // Fedora's ffmpeg has the one, everyone else's the other.
+        let has = Command::new("ffmpeg").args(["-v", "error", "-encoders"]).output().unwrap().stdout;
+        let x264 = String::from_utf8_lossy(&has).contains(" libx264 ");
+        let h264 = ["-c:v", if x264 { "libx264" } else { "libopenh264" }, "-b:v", "300k", "-g", "25"];
         make([s(&picture), s(&h264), s(&["v.mp4"])].concat());
         make([tone("440").to_vec(), s(&["-c:a", "aac", "-b:a", "96k", "a.m4a"])].concat());
         make([tone("880").to_vec(), s(&["-c:a", "aac", "-b:a", "96k", "b.m4a"])].concat());
