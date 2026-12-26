@@ -162,7 +162,9 @@ jobs:
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/ffmpeg.7z" "$url"
           echo "$sum  $RUNNER_TEMP/ffmpeg.7z" | tr '\\' / | sha256sum -c -
           7z x -y -bd -o"$RUNNER_TEMP/ffmpeg" "$RUNNER_TEMP/ffmpeg.7z" > /dev/null
-          dirname "$(find "$RUNNER_TEMP/ffmpeg" -name ffmpeg.exe | head -1)" | xargs -0 cygpath -w >> "$GITHUB_PATH"
+          bin="$(dirname "$(find "$(cygpath -u "$RUNNER_TEMP")/ffmpeg" -name ffmpeg.exe | head -1)")"
+          "$bin/ffmpeg.exe" -hide_banner -version > version.txt && head -1 version.txt && rm version.txt
+          cygpath -w "$bin" >> "$GITHUB_PATH"
       - run: cargo test --workspace --locked --no-fail-fast
       - name: Release build
         env: *reports
