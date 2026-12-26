@@ -387,6 +387,10 @@ impl Browser {
             .with_back_forward_navigation_gestures(true)
             .with_hotkeys_zoom(true)
             .with_initialization_script_for_main_only(include_str!("page.js"), false)
+            .with_initialization_script_for_main_only(
+                if cfg!(target_os = "linux") { include_str!("light.js") } else { "" },
+                false,
+            )
             .with_ipc_handler(move |r| report(r.into_body()))
             .with_document_title_changed_handler(title)
             .with_navigation_handler(|u| found::may_load(&u))
