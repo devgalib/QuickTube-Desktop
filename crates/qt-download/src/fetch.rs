@@ -11,6 +11,30 @@ use std::time::{Duration, Instant};
 const TRIES: u32 = 5;
 /// A server that sends nothing for this long has hung up.
 const SILENCE: Duration = Duration::from_secs(30);
+/// So much of a piece at most is fetched again after a crash; a pause loses nothing.
+const NOTE_EVERY: u64 = 1024 * 1024;
+
+/// How far a piece is. What is there is noted on the way, and at the end even if the download is stopped from outside.
+struct Place<F: Fn(u64) -> std::io::Result<()>> {
+    at: u64,
+    end: u64,
+    noted: u64,
+    note: F,
+}
+impl<F: Fn(u64) -> std::io::Result<()>> Place<F> {
+    fn write(&mut self) -> std::io::Result<()> {
+        if self.at > self.noted {
+            (self.note)(self.at)?;
+            self.noted = self.at;
+        }
+        Ok(())
+    }
+}
+impl<F: Fn(u64) -> std::io::Result<()>> Drop for Place<F> {
+    fn drop(&mut self) {
+        let _ = self.write();
+    }
+}
 
 /// Bytes here and bytes in all (-1 unknown).
 #[derive(Debug)]
@@ -172,15 +196,22 @@ impl Fetcher {
         let shared = Mutex::new((state, None::<Error>));
         let lock = || shared.lock().unwrap_or_else(|e| e.into_inner());
         stream::iter(pending)
-            .for_each_concurrent(chunks::connections(size), |i| {
+            .for_each_concurrent(chunks::connections(size), |(i, have)| {
                 let (out, lock) = (&out, &lock);
                 async move {
                     if lock().1.is_some() {
                         return;
                     }
-                    let got = self.range(url, headers, out, chunks::range(i, size), size, counter).await;
+                    let r = chunks::range(i, size);
+                    let start = r.start;
+                    let place = Place {
+                        at: start + have,
+                        end: r.end,
+                        noted: start + have,
+                        note: |at| lock().0.reached(i, at - start),
+                    };
+                    let got = self.range(url, headers, out, place, size, counter).await;
                     let mut s = lock();
-                    let got = got.and_then(|()| Ok(s.0.mark(i)?));
                     s.1 = s.1.take().or(got.err());
                 }
             })
@@ -197,16 +228,15 @@ impl Fetcher {
         url: &str,
         headers: &[(String, String)],
         out: &File,
-        r: std::ops::Range<u64>,
+        mut p: Place<impl Fn(u64) -> std::io::Result<()>>,
         size: u64,
         counter: &Counter,
     ) -> Result<()> {
-        let mut at = r.start;
-        let mut failures = 0;
-        while at < r.end {
-            let before = at;
+        let (end, mut failures) = (p.end, 0);
+        while p.at < end {
+            let before = p.at;
             let got: Result<()> = async {
-                let a = self.get(url, headers, Some(format!("bytes={at}-{}", r.end - 1))).await?;
+                let a = self.get(url, headers, Some(format!("bytes={}-{}", p.at, end - 1))).await?;
                 if a.status().as_u16() != 206 {
                     return Err(Error::Broken("The server stopped sending parts".into()));
                 }
@@ -216,25 +246,28 @@ impl Fetcher {
                 let mut body = a.bytes_stream();
                 while let Some(b) = self.next(&mut body).await? {
                     // Never past this piece, whatever the server sends.
-                    let n = (b.len() as u64).min(r.end - at) as usize;
-                    write_at(out, &b[..n], at)?;
-                    at += n as u64;
+                    let n = (b.len() as u64).min(end - p.at) as usize;
+                    write_at(out, &b[..n], p.at)?;
+                    p.at += n as u64;
                     counter.done.fetch_add(n as i64, Ordering::Relaxed);
-                    if at >= r.end {
+                    if p.at - p.noted >= NOTE_EVERY {
+                        p.write()?;
+                    }
+                    if p.at >= end {
                         break;
                     }
                 }
-                if at < r.end { Err(Error::Broken("The connection was cut".into())) } else { Ok(()) }
+                if p.at < end { Err(Error::Broken("The connection was cut".into())) } else { Ok(()) }
             }
             .await;
             if let Err(e) = got {
-                if at > before {
+                if p.at > before {
                     failures = 0;
                 }
                 again(e, &mut failures).await?;
             }
         }
-        Ok(())
+        Ok(p.write()?)
     }
 
     /// One plain connection, for servers without ranges. A retry starts over unless the server can go on after all.

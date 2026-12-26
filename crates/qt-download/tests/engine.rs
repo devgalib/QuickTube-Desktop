@@ -137,9 +137,15 @@ test!(pause_keeps_the_pieces_and_resume_fetches_the_rest, dir, s, {
     let asked = s.ranges("a").len();
     tokio::time::sleep(Duration::from_millis(600)).await;
     assert_eq!((b.task(id).status, s.ranges("a").len()), (DownloadStatus::Paused, asked));
+    let had = b.task(id).downloaded_bytes;
     b.engine.resume(id).unwrap();
     same(&b.done(id).await, &data);
-    assert!(s.ranges("a").len() < asked + 6);
+    // Unfinished pieces go on where they stopped: nothing that was there is asked for again.
+    let again: i64 = s.ranges("a")[asked..]
+        .iter()
+        .filter_map(|r| r.strip_prefix("bytes=")?.split_once('-'))
+        .fold(0, |n, (a, z)| n + z.parse::<i64>().unwrap() + 1 - a.parse::<i64>().unwrap());
+    assert!(again <= data.len() as i64 - had + MB as i64, "{again} asked for, {had} were there");
 });
 
 test!(cancelling_leaves_nothing_behind, dir, s, {
@@ -333,8 +339,10 @@ test!(a_killed_app_goes_on_with_what_it_had, dir, s, {
         .stdout(std::process::Stdio::null())
         .spawn()
         .unwrap();
+    // "3" is a finished piece, "3 1048576" the beginning of one.
     let state = dir.join("parts/task-1.part.chunks");
-    let finished = || std::fs::read_to_string(&state).map_or(0, |t| t.lines().count().saturating_sub(1));
+    let finished =
+        || std::fs::read_to_string(&state).map_or(0, |t| t.lines().skip(1).filter(|l| !l.contains(' ')).count());
     for _ in 0..400 {
         if finished() >= 4 {
             break;

@@ -13,6 +13,10 @@ pub fn range(i: usize, total: u64) -> Range<u64> {
     let from = i as u64 * CHUNK;
     from..(from + CHUNK).min(total)
 }
+fn length(i: usize, total: u64) -> u64 {
+    let r = range(i, total);
+    r.end - r.start
+}
 pub fn connections(total: u64) -> usize {
     match total {
         ..2_097_152 => 1,
@@ -27,12 +31,13 @@ pub fn state_file(part: &Path) -> PathBuf {
     n.into()
 }
 
-/// The first line is the file's size, then one number per finished piece. Lines are only ever added, so a cut-off
-/// last line costs one piece and nothing else.
+/// The first line is the file's size, then one number per finished piece, or "piece bytes" for the beginning of one.
+/// Lines are only ever added, so a cut-off last line costs a bit of one piece and nothing else.
 pub struct State {
     file: PathBuf,
     total: u64,
-    done: Vec<bool>,
+    /// Bytes on the disk of each piece, counted from its start.
+    have: Vec<u64>,
 }
 
 /// Whether every piece of a file of this size is there. Only looks: a wrong size must not forget anything.
@@ -46,15 +51,18 @@ pub fn complete(part: &Path, total: u64) -> bool {
 impl State {
     pub fn load(part: &Path, total: u64) -> Self {
         let file = state_file(part);
-        let mut done = vec![false; count(total)];
+        let mut have = vec![0; count(total)];
         let part_len = std::fs::metadata(part).map_or(0, |m| m.len());
         match std::fs::read_to_string(&file) {
             Ok(t) if t.lines().next().and_then(|l| l.parse().ok()) == Some(total) && part_len == total => {
                 // An unfinished last line has no newline and isn't trusted.
                 let whole = t.rfind('\n').map_or("", |i| &t[..i]);
-                for i in whole.lines().skip(1).filter_map(|l| l.parse::<usize>().ok()) {
-                    if let Some(d) = done.get_mut(i) {
-                        *d = true;
+                for l in whole.lines().skip(1) {
+                    let (i, n) = l.split_once(' ').map_or((l, None), |(i, n)| (i, Some(n)));
+                    let Ok(i) = i.parse::<usize>() else { continue };
+                    let Some(n) = n.map_or(Some(u64::MAX), |n| n.parse().ok()) else { continue };
+                    if let Some(h) = have.get_mut(i) {
+                        *h = (*h).max(n.min(length(i, total)));
                     }
                 }
             }
@@ -62,26 +70,24 @@ impl State {
                 let _ = std::fs::write(&file, format!("{total}\n"));
             }
         }
-        Self { file, total, done }
+        Self { file, total, have }
     }
 
-    pub fn pending(&self) -> Vec<usize> {
-        self.done.iter().enumerate().filter(|(_, d)| !**d).map(|(i, _)| i).collect()
+    /// The pieces still to fetch, with the bytes of them that are there.
+    pub fn pending(&self) -> Vec<(usize, u64)> {
+        self.have.iter().copied().enumerate().filter(|(i, n)| *n < length(*i, self.total)).collect()
     }
     pub fn done_bytes(&self) -> u64 {
-        self.done
-            .iter()
-            .enumerate()
-            .filter(|(_, d)| **d)
-            .map(|(i, _)| range(i, self.total))
-            .map(|r| r.end - r.start)
-            .sum()
+        self.have.iter().sum()
     }
-    pub fn mark(&mut self, i: usize) -> std::io::Result<()> {
-        if let Some(d) = self.done.get_mut(i) {
-            *d = true;
+    /// The first `n` bytes of piece `i` are on the disk.
+    pub fn reached(&mut self, i: usize, n: u64) -> std::io::Result<()> {
+        let whole = n >= length(i, self.total);
+        if let Some(h) = self.have.get_mut(i) {
+            *h = n;
         }
-        std::fs::OpenOptions::new().append(true).create(true).open(&self.file)?.write_all(format!("{i}\n").as_bytes())
+        let line = if whole { format!("{i}\n") } else { format!("{i} {n}\n") };
+        std::fs::OpenOptions::new().append(true).create(true).open(&self.file)?.write_all(line.as_bytes())
     }
 }
 
@@ -113,16 +119,20 @@ mod tests {
             State::load(&part, total)
         };
         let mut s = open(total);
-        assert_eq!(s.pending(), [0, 1, 2]);
+        assert_eq!(s.pending(), [(0, 0), (1, 0), (2, 0)]);
         assert!(!complete(&part, total));
-        s.mark(1).unwrap();
+        s.reached(1, CHUNK).unwrap();
+        s.reached(2, 1000).unwrap();
+        s.reached(2, 5000).unwrap();
         // Asking about another size leaves what is known alone.
         assert!(!complete(&part, total + 1));
         let s = open(total);
-        assert_eq!((s.pending(), s.done_bytes()), (vec![0, 2], CHUNK));
+        assert_eq!((s.pending(), s.done_bytes()), (vec![(0, 0), (2, 5000)], CHUNK + 5000));
         // A line cut off by a crash ("1" of "12") is not believed.
         std::fs::write(state_file(&part), format!("{total}\n0\n2")).unwrap();
-        assert_eq!(open(total).pending(), [1, 2]);
+        assert_eq!(open(total).pending(), [(1, 0), (2, 0)]);
+        std::fs::write(state_file(&part), format!("{total}\n0\n2 50\n2 700")).unwrap();
+        assert_eq!(open(total).pending(), [(1, 0), (2, 50)]);
         // Another size is another file.
         assert_eq!(open(10 * 1024 * 1024).pending().len(), 3);
     }
@@ -132,6 +142,6 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let part = dir.path().join("v.part");
         std::fs::write(state_file(&part), format!("{CHUNK}\n0\n")).unwrap();
-        assert_eq!(State::load(&part, CHUNK).pending(), [0]);
+        assert_eq!(State::load(&part, CHUNK).pending(), [(0, 0)]);
     }
 }
