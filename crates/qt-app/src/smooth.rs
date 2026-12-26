@@ -2,6 +2,7 @@
 //! computer or takes a smaller picture. What was learned about the computer is kept for a week.
 use crate::app::App;
 use crate::text::t;
+use slint::ComponentHandle;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -46,10 +47,12 @@ impl Watch {
     }
 }
 
-/// More than one picture in eight left out is visible to everyone.
-pub fn too_many_late(late: i64, fps: f64, seconds: f64) -> bool {
-    let all = if fps > 1.0 { fps } else { 25.0 } * seconds;
-    late as f64 > all / 8.0
+/// More than one picture in eight left out is visible to everyone. What the screen can't show anyway doesn't count: a
+/// video of 60 pictures a second at double speed has 120, and most screens show 60. `rate`: pictures a second as played.
+pub fn too_many_late(late: i64, rate: f64, screen: f64) -> bool {
+    let rate = if rate > 1.0 { rate } else { 25.0 };
+    let shown = rate.min(screen);
+    late as f64 > (rate - shown) * 1.1 + shown / 8.0
 }
 /// The next lower quality worth having.
 pub fn lower(heights: &[i32], now: i32) -> Option<i32> {
@@ -95,6 +98,13 @@ impl App {
         });
     }
 
+    /// Pictures a second the screen shows.
+    fn screen_rate(&self) -> f64 {
+        use slint::winit_030::WinitWindowAccessor;
+        let of = self.ui.window().with_winit_window(|w| w.current_monitor()?.refresh_rate_millihertz());
+        of.flatten().filter(|r| *r > 10_000).map_or(60.0, |r| f64::from(r) / 1000.0)
+    }
+
     fn look_at_smoothness(self: &Rc<Self>) {
         let w = self.smooth_watch();
         let Some(s) = self.play.with(|m| m.state()).filter(|s| s.active && s.error.is_none()) else {
@@ -119,8 +129,8 @@ impl App {
         if w.quiet_since.get().is_some_and(|t| t.elapsed() < Duration::from_secs(3)) {
             return;
         }
-        let fps = s.fps * f64::from(self.play.speed_now());
-        if too_many_late(more, fps, 1.0) {
+        let rate = s.fps * f64::from(self.play.speed_now(self.settings.get().hold_speed));
+        if too_many_late(more, rate, self.screen_rate()) {
             w.good.set(0);
             w.slow.set(w.slow.get() + 1);
             if w.slow.get() >= 3 {
@@ -217,8 +227,11 @@ mod tests {
 
     #[test]
     fn knows_what_is_not_smooth() {
-        assert!(!too_many_late(2, 60.0, 1.0) && too_many_late(20, 60.0, 1.0));
-        assert!(too_many_late(5, 0.0, 1.0) && !too_many_late(3, 30.0, 1.0));
+        assert!(!too_many_late(2, 60.0, 60.0) && too_many_late(20, 60.0, 60.0));
+        assert!(too_many_late(5, 0.0, 60.0) && !too_many_late(3, 30.0, 60.0));
+        // Faster than the screen: only what is missing beyond that.
+        assert!(!too_many_late(16, 75.0, 60.0) && !too_many_late(62, 120.0, 60.0) && too_many_late(90, 120.0, 60.0));
+        assert!(!too_many_late(11, 60.0, 50.0));
     }
     #[test]
     fn takes_the_next_lower_quality() {

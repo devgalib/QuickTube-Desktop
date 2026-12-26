@@ -260,8 +260,9 @@ impl Playback {
     pub fn with<R>(&self, f: impl FnOnce(&Mpv) -> R) -> Option<R> {
         self.mpv.borrow().as_ref().map(f)
     }
-    pub fn speed_now(&self) -> f32 {
-        self.speed.get()
+    /// As it plays now, also while a key or the mouse holds it faster.
+    pub fn speed_now(&self, hold: f32) -> f32 {
+        if self.held.get() { hold } else { self.speed.get() }
     }
     pub fn position(&self) -> i64 {
         self.with(|m| m.state().position_ms).unwrap_or(0)
