@@ -8,7 +8,7 @@ use crate::ui::{Format, Sheet, Tick};
 use qt_common::{format, urls};
 use qt_download::choices::{self, Extras, Source, with_mp3};
 use qt_extract::{Found, link::Shown};
-use qt_model::{DownloadOption, FormatKind, MediaItem, download_later, now_ms};
+use qt_model::{DownloadOption, FormatKind, MediaItem, default_quality, download_later, now_ms};
 use slint::ComponentHandle;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -26,6 +26,8 @@ pub struct SheetState {
     /// The rows on screen, as places in `options`.
     rows: RefCell<Vec<usize>>,
     chosen: Cell<usize>,
+    /// The one chosen beforehand; it stays in the short list.
+    first: Cell<usize>,
     all: Cell<bool>,
     ticks: RefCell<Vec<bool>>,
     as_video: Cell<bool>,
@@ -42,7 +44,7 @@ fn is_photo_video(o: &DownloadOption) -> bool {
     !o.images.is_empty()
 }
 
-/// Two for sound, three for video: the usual choices, always with the recommended one.
+/// Two for sound, three for video: the usual choices, always with the one chosen beforehand.
 pub fn short_list(o: &[DownloadOption], best: usize) -> Vec<usize> {
     let sound: Vec<usize> = (0..o.len()).filter(|i| o[*i].kind == FormatKind::Audio).collect();
     let mut a: Vec<usize> = Vec::new();
@@ -240,6 +242,7 @@ impl App {
             .and_then(|b| opts.iter().position(|o| o.id == b.id && o.title == b.title))
             .unwrap_or(0);
         s.chosen.set(best);
+        s.first.set(best);
         g.set_can_video(f.items && opts.iter().any(is_photo_video));
         *s.ticks.borrow_mut() = vec![true; opts.len()];
         g.set_can_cut(f.cuttable && f.duration_sec > 1);
@@ -262,14 +265,11 @@ impl App {
         let s = &self.sheet;
         let g = self.ui.global::<Sheet>();
         let o = s.options.borrow();
-        let quality = self.settings.get().default_quality;
-        let best = choices::default_choice(&o, &quality).map(|b| (b.id.clone(), b.title.clone()));
-        let is_best = |x: &DownloadOption| best.as_ref().is_some_and(|b| b.0 == x.id && b.1 == x.title);
         let whole: Vec<usize> = {
             let v = (0..o.len()).filter(|i| o[*i].kind != FormatKind::Audio);
             v.chain((0..o.len()).filter(|i| o[*i].kind == FormatKind::Audio)).collect()
         };
-        let short = short_list(&o, (0..o.len()).find(|i| is_best(&o[*i])).unwrap_or(0));
+        let short = short_list(&o, s.first.get());
         g.set_has_more(whole.len() > short.len());
         g.set_all(s.all.get());
         let rows = if s.all.get() { whole } else { short };
@@ -303,7 +303,6 @@ impl App {
                         l
                     });
                 let badge = match x.height {
-                    _ if is_best(x) => t!("Recommended"),
                     2160.. => "4K".into(),
                     1440 => "2K".into(),
                     _ => String::new(),
@@ -320,7 +319,6 @@ impl App {
                     badge: badge.into(),
                     head: head.into(),
                     on: *i == s.chosen.get(),
-                    best: is_best(x),
                 }
             })
             .collect();
@@ -514,6 +512,16 @@ impl App {
         self.sheet_button();
     }
 
+    /// A picture quality chosen by hand is the one chosen next time too. Who set sound as usual keeps that.
+    fn choose_format(&self, n: usize) {
+        let before = self.sheet.chosen.replace(n);
+        let height = self.sheet.options.borrow().get(n).filter(|o| o.kind == FormatKind::Video).map_or(0, |o| o.height);
+        let sound = matches!(self.settings.get().default_quality.as_str(), "AUDIO" | "MP3");
+        if n != before && height > 0 && !sound {
+            self.settings.update(|s| s.default_quality = format!("P{}", default_quality::usual(height)));
+        }
+    }
+
     fn sheet_run(self: &Rc<Self>, what: &str, i: i32) {
         let s = &self.sheet;
         let g = self.ui.global::<Sheet>();
@@ -526,7 +534,7 @@ impl App {
             "start" => self.sheet_start(),
             "format" => {
                 if let Some(n) = s.rows.borrow().get(i as usize) {
-                    s.chosen.set(*n);
+                    self.choose_format(*n);
                 }
                 self.show_formats();
                 self.look_for_existing();
@@ -535,7 +543,7 @@ impl App {
                 let rows = s.rows.borrow().clone();
                 let at = rows.iter().position(|r| *r == s.chosen.get()).unwrap_or(0) as i32;
                 if let Some(n) = rows.get((at + i).clamp(0, rows.len().max(1) as i32 - 1) as usize) {
-                    s.chosen.set(*n);
+                    self.choose_format(*n);
                 }
                 self.show_formats();
                 self.look_for_existing();

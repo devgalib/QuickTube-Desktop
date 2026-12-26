@@ -16,7 +16,7 @@ pub struct SettingsStore {
 impl SettingsStore {
     /// Reads the file; a missing one gives the defaults, a broken one is kept aside and replaced by the defaults.
     pub fn open(path: &Path) -> Self {
-        let settings = match std::fs::read_to_string(path) {
+        let mut settings = match std::fs::read_to_string(path) {
             Ok(t) => serde_json::from_str(&t).unwrap_or_else(|e| {
                 log::warn!("settings file not readable, using defaults: {e}");
                 let _ = std::fs::rename(path, path.with_extension("broken.json"));
@@ -24,6 +24,10 @@ impl SettingsStore {
             }),
             Err(_) => AppSettings::default(),
         };
+        // "About 720p" of the first versions.
+        if settings.default_quality == "ASK" {
+            settings.default_quality = AppSettings::default().default_quality;
+        }
         Self { path: Arc::new(path.to_path_buf()), tx: Arc::new(watch::channel(settings).0), writing: Arc::default() }
     }
 

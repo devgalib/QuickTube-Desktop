@@ -20,6 +20,16 @@ pub struct Track {
     pub external: bool,
 }
 
+/// A change of the picture's stream while playing.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Swap {
+    #[default]
+    None,
+    Going,
+    Done,
+    Failed,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Chapter {
     pub title: String,
@@ -33,6 +43,9 @@ pub struct State {
     pub loaded: bool,
     pub paused: bool,
     pub buffering: bool,
+    /// It waits for the network (`buffering` is also true while it moves to another place).
+    pub starved: bool,
+    pub swap: Swap,
     pub ended: bool,
     pub error: Option<String>,
     pub position_ms: i64,

@@ -132,11 +132,7 @@ pub fn default_choice<'a>(options: &'a [DownloadOption], quality: &str) -> Optio
         "AUDIO" => audio().next(),
         "MP3" => audio().find(|o| o.ext == "mp3").or_else(|| audio().next()),
         "BEST" => by(sized.iter().max().copied()),
-        q => match default_quality::height_of(q) {
-            Some(h) => by(default_quality::pick(&sized, h)),
-            // "Recommended": the best up to 720p.
-            None => by(sized.iter().filter(|h| **h <= 720).max().or(sized.iter().min()).copied()),
-        },
+        q => by(default_quality::pick(&sized, default_quality::height_of(q).unwrap_or(1080))),
     }
     .or_else(|| video().next_back())
     .or_else(|| options.first())
@@ -157,13 +153,13 @@ impl BatchQuality {
         ["AUDIO", "P360", "P720", "P1080", "BEST"][self as usize]
     }
     pub fn from_name(s: &str) -> Self {
-        Self::ALL.into_iter().find(|q| q.name() == s).unwrap_or(Self::P720)
+        Self::ALL.into_iter().find(|q| q.name() == s).unwrap_or(Self::P1080)
     }
     pub fn label(self) -> &'static str {
         ["Music (M4A)", "Fast (360p)", "High quality (720p)", "Full HD (1080p)", "Best available"][self as usize]
     }
     pub fn hint(self) -> &'static str {
-        ["Audio only, smallest", "Small files", "Recommended", "Large files", "Up to 4K"][self as usize]
+        ["Audio only, smallest", "Small files", "Medium files", "Large files", "Up to 4K"][self as usize]
     }
     fn height(self) -> Option<i32> {
         [None, Some(360), Some(720), Some(1080), Some(i32::MAX)][self as usize]
@@ -385,14 +381,15 @@ mod tests {
     }
 
     #[test]
-    fn the_default_format_is_exact_then_higher_then_lower() {
+    fn the_default_format_is_exact_or_the_nearest_below() {
         let all = [a("m4a", "m4a", 0, false), a("mp3", "mp3", 0, false), v(144), v(360), v(1080), v(2160)];
         let c = |q: &str| default_choice(&all, q).unwrap().id.as_str();
         assert_eq!(
             ["P360", "P720", "P1440", "P4320", "BEST", "AUDIO", "MP3", "ASK"].map(c),
-            ["v360", "v1080", "v2160", "v2160", "v2160", "m4a", "mp3", "v360"]
+            ["v360", "v360", "v1080", "v2160", "v2160", "m4a", "mp3", "v1080"]
         );
         assert_eq!(default_choice(&[v(144), v(360)], "P1080").unwrap().id, "v360");
+        assert_eq!(default_choice(&[v(1440), v(720)], "P1080").unwrap().id, "v720");
     }
 
     #[test]

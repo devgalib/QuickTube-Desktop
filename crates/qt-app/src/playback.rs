@@ -14,7 +14,7 @@ use qt_model::{
     VideoDetails, VideoEndMode, now_ms,
 };
 use qt_net::relay::{Line as Relayed, Renew};
-use qt_player::{Fit, Media, Mpv, TrackKind};
+use qt_player::{Fit, Media, Mpv, Swap, TrackKind};
 use slint::{Color, ComponentHandle, Image, Model};
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
@@ -55,8 +55,11 @@ struct Now {
     whole: Whole,
     details: Option<Arc<VideoDetails>>,
     hls: Option<String>,
-    /// None = automatic.
+    /// For this video only, when it didn't play smoothly; else the height in the settings.
     height: Option<i32>,
+    by_hand: bool,
+    /// Another picture is on its way while this one plays on.
+    swapping: bool,
     shown_height: i32,
     /// The same video opens again in another form: its last picture stays until then.
     switching: bool,
@@ -128,7 +131,9 @@ pub struct Playback {
     frames: RefCell<Vec<(i64, Image)>>,
     media: RefCell<Option<souvlaki::MediaControls>>,
     told: RefCell<(String, bool, i64)>,
-    before_mini: Cell<Option<slint::LogicalSize>>,
+    pub mini: crate::mini::Mini,
+    /// Which window has the picture: the small one (true) or the app's own.
+    drawn_in: Cell<Option<bool>>,
 }
 impl Default for Playback {
     fn default() -> Self {
@@ -165,7 +170,8 @@ impl Default for Playback {
             frames: RefCell::default(),
             media: RefCell::default(),
             told: RefCell::default(),
-            before_mini: Cell::new(None),
+            mini: Default::default(),
+            drawn_in: Cell::new(None),
         }
     }
 }
@@ -251,6 +257,10 @@ impl Playback {
     pub fn chapters(&self) -> Vec<Chapter> {
         self.now.borrow().as_ref().map(|n| n.chapters.clone()).unwrap_or_default()
     }
+    /// Width and height of the picture.
+    pub fn shape(&self) -> Option<(i32, i32)> {
+        self.with(|m| m.state()).filter(|s| s.has_video()).map(|s| (s.width, s.height))
+    }
     pub fn is_song(&self) -> bool {
         self.now.borrow().as_ref().is_some_and(|n| n.sound)
     }
@@ -294,12 +304,70 @@ impl App {
         let n = self.play.now.borrow();
         let n = n.as_ref().filter(|n| n.file.is_none() && !n.sound)?;
         let video = n.options.iter().filter(|o| o.kind == FormatKind::Video && !o.extract_audio && !o.url.is_empty());
-        Some((video.map(|o| o.height).collect(), n.height.is_some(), n.shown_height))
+        Some((video.map(|o| o.height).collect(), n.by_hand, n.shown_height))
     }
-    pub fn use_automatic(&self) {
+    /// A lower quality for the rest of this video.
+    pub fn lower_picture(self: &Rc<Self>, height: i32) {
         if let Some(n) = self.play.now.borrow_mut().as_mut() {
-            n.height = None;
+            (n.height, n.by_hand) = (Some(height), false);
         }
+        self.change_picture();
+    }
+    /// Chosen by hand: for this video and all later ones.
+    fn pick_height(self: &Rc<Self>, height: i32) {
+        {
+            let mut n = self.play.now.borrow_mut();
+            let Some(n) = n.as_mut() else { return };
+            if n.shown_height == height {
+                return;
+            }
+            (n.height, n.by_hand) = (Some(height), true);
+        }
+        self.set(|s| s.play_height = qt_model::default_quality::usual(height));
+        self.try_everything();
+        self.change_picture();
+    }
+    /// Shows the wanted quality. The sound plays on meanwhile; only where that isn't possible it is opened again.
+    fn change_picture(self: &Rc<Self>) {
+        let Some(s) = self.play.with(|m| m.state()) else { return };
+        let url = {
+            let mut n = self.play.now.borrow_mut();
+            let (Some(n), Some(w)) = (n.as_mut(), self.works.get()) else { return };
+            let v = choose(&n.options, n.height.unwrap_or(self.settings.get().play_height)).cloned();
+            let fits = s.loaded && !s.ended && s.error.is_none() && s.has_video() && !n.sound && !n.swapping;
+            v.filter(|v| fits && v.protocol == StreamProtocol::Http && !n._lines.is_empty()).map(|v| {
+                let line = w.relay.open(&v.url, &n.headers, Some(self.renewal(n)));
+                let url = line.url.clone();
+                n._lines.push(line);
+                (n.swapping, n.shown_height) = (true, v.height);
+                url
+            })
+        };
+        let Some(url) = url else { return self.reopen() };
+        self.play.with(|m| m.swap_picture(&url));
+        self.play.watch.disturbed();
+        self.quality_shown();
+    }
+    /// The picture arrived, or didn't.
+    fn swapped(self: &Rc<Self>, how: Swap) {
+        if !matches!(how, Swap::Done | Swap::Failed)
+            || !self.play.now.borrow_mut().as_mut().is_some_and(|n| std::mem::take(&mut n.swapping))
+        {
+            return;
+        }
+        self.play.watch.disturbed();
+        if how == Swap::Failed {
+            log::info!("the other picture didn't open");
+            return self.reopen();
+        }
+        slint::Timer::single_shot(Duration::from_secs(3), || {
+            if let Some(a) = app::get() {
+                a.play.with(Mpv::drop_old_pictures);
+            }
+        });
+    }
+    pub fn ease(&self, level: u8) {
+        self.play.with(|m| m.ease_now(level));
     }
     pub fn painted_ago(&self) -> Duration {
         self.play.painted.get().elapsed()
@@ -349,7 +417,7 @@ impl App {
     }
 
     pub fn wire_player(self: &Rc<Self>) {
-        self.draw_video();
+        self.draw_video_in(self.ui.window(), false);
         let p = self.ui.global::<Player>();
         let me = Rc::downgrade(self);
         p.on_run(move |w| {
@@ -402,9 +470,6 @@ impl App {
             let (z, zx, zy) = a.play.zoom.get();
             if start {
                 a.play.grabbed.set((zx, zy));
-            } else if a.ui.global::<Player>().get_mini() {
-                use slint::winit_030::WinitWindowAccessor;
-                a.ui.window().with_winit_window(|w| w.drag_window().ok());
             } else if z > 1.0 {
                 let (gx, gy) = a.play.grabbed.get();
                 let l = (z - 1.0) / (2.0 * z);
@@ -426,12 +491,12 @@ impl App {
     }
 
     /// Lets mpv draw into a texture before each frame of the window.
-    fn draw_video(self: &Rc<Self>) {
+    pub fn draw_video_in(self: &Rc<Self>, window: &slint::Window, small: bool) {
         use slint::{GraphicsAPI, RenderingState};
         let mut renderer: Option<qt_player::Renderer> = None;
         let mut shown = false;
         let me = Rc::downgrade(self);
-        let set = self.ui.window().set_rendering_notifier(move |state, api| {
+        let set = window.set_rendering_notifier(move |state, api| {
             let GraphicsAPI::NativeOpenGL { get_proc_address } = api else { return };
             match state {
                 RenderingState::AfterRendering => {
@@ -445,24 +510,37 @@ impl App {
                 }
                 RenderingState::BeforeRendering => {
                     let Some(a) = me.upgrade() else { return };
+                    if a.mini_on() != small {
+                        // The other window shows it now.
+                        if renderer.take().is_some() {
+                            log::debug!("small window {small}: gives the picture up");
+                            a.show_frame(small, Default::default());
+                            a.play.surface.set(false);
+                            a.play.drawn_in.set(None);
+                            app::on_ui(|a| a.video_window().request_redraw());
+                        }
+                        return;
+                    }
                     let (n, gap, work) = a.play.frames_seen.get();
                     let since = if n == 0 { Duration::ZERO } else { a.play.painted.get().elapsed() };
                     a.play.frames_seen.set((n, gap.max(since), work));
                     a.play.painted.set(Instant::now());
                     let wanted = a.play.now.borrow().as_ref().is_some_and(|n| !n.sound);
-                    if renderer.is_none() && wanted {
+                    if renderer.is_none() && wanted && a.play.drawn_in.get().is_none() {
                         let Some(m) = a.play.mpv.borrow().clone() else { return };
                         static WAITS: AtomicBool = AtomicBool::new(false);
                         let made = qt_player::Renderer::new(&m, get_proc_address, a.display(), || {
                             if !WAITS.swap(true, Ordering::AcqRel) {
                                 app::on_ui(|a| {
                                     WAITS.store(false, Ordering::Release);
-                                    a.ui.window().request_redraw();
+                                    a.video_window().request_redraw();
                                 });
                             }
                         });
                         match made {
                             Ok(r) => {
+                                log::debug!("small window {small}: has the picture");
+                                a.play.drawn_in.set(Some(small));
                                 renderer = Some(r);
                                 app::on_ui(|a| a.surface_ready());
                             }
@@ -472,10 +550,10 @@ impl App {
                             }
                         }
                     }
-                    let (w, h) = a.play.watch.drawn_size(a.play.size.get());
+                    let (w, h) =
+                        a.play.watch.drawn_size(if small { a.play.mini.size.get() } else { a.play.size.get() });
                     // Between two forms of the same video mpv has nothing but black to draw.
-                    let hold = a.play.now.borrow().as_ref().is_some_and(|n| n.switching)
-                        && a.ui.global::<Player>().get_frame().size().width > 0;
+                    let hold = a.play.now.borrow().as_ref().is_some_and(|n| n.switching) && a.frame_shown(small);
                     if let Some(r) = renderer.as_mut()
                         && !hold
                         && w > 0
@@ -483,9 +561,8 @@ impl App {
                         && let Some((texture, new, fresh)) = r.draw(get_proc_address, w, h)
                     {
                         let (w, h) = (w.clamp(1, 7680), h.clamp(1, 4320));
-                        let p = a.ui.global::<Player>();
-                        if new || p.get_frame().size().width == 0 {
-                            p.set_frame(qt_player::picture(texture, w, h));
+                        if new || !a.frame_shown(small) {
+                            a.show_frame(small, qt_player::picture(texture, w, h));
                         }
                         a.first_frame();
                         if fresh && crate::snapshot::scripted() {
@@ -494,9 +571,14 @@ impl App {
                     }
                 }
                 RenderingState::RenderingTeardown => {
-                    renderer = None;
-                    if let Some(a) = me.upgrade() {
+                    log::debug!("small window {small}: ends, had it {}", renderer.is_some());
+                    if renderer.take().is_some()
+                        && let Some(a) = me.upgrade()
+                    {
+                        a.show_frame(small, Default::default());
                         a.play.surface.set(false);
+                        a.play.drawn_in.set(None);
+                        app::on_ui(|a| a.video_window().request_redraw());
                     }
                 }
                 _ => {}
@@ -505,6 +587,17 @@ impl App {
         if let Err(e) = set {
             log::error!("no video on this window: {e}");
         }
+    }
+    fn show_frame(&self, small: bool, picture: Image) {
+        match self.mini_window().filter(|_| small) {
+            Some(m) => m.set_frame(picture),
+            None if small => {}
+            None => self.ui.global::<Player>().set_frame(picture),
+        }
+    }
+    fn frame_shown(&self, small: bool) -> bool {
+        let of = if small { self.mini_window().map(|m| m.get_frame()) } else { None };
+        of.unwrap_or_else(|| self.ui.global::<Player>().get_frame()).size().width > 0
     }
     fn first_frame(&self) {
         if let Some(n) = self.play.now.borrow_mut().as_mut().filter(|n| !n.told_first)
@@ -705,6 +798,8 @@ impl App {
             details: None,
             hls: None,
             height: None,
+            by_hand: false,
+            swapping: false,
             shown_height: 0,
             switching: false,
             caption: None,
@@ -724,9 +819,13 @@ impl App {
             told_first: false,
             item: item.clone(),
         });
+        self.play.watch.new_video();
         self.play.with(Mpv::stop);
         p.set_active(true);
         p.set_music(sound);
+        if sound {
+            self.close_mini(false);
+        }
         p.set_video(false);
         p.set_playing(true);
         p.set_buffering(true);
@@ -962,6 +1061,25 @@ impl App {
         }
     }
 
+    /// Finds a new address for a stream whose old one is refused.
+    fn renewal(&self, n: &Now) -> Renew {
+        let (cell, page, youtube) = (n.whole.clone(), n.item.url.clone(), self.links.youtube.clone());
+        Arc::new(move |old: String| {
+            let (cell, page, yt) = (cell.clone(), page.clone(), youtube.clone());
+            Box::pin(async move {
+                let d = whole(&cell, &yt, &page).await.ok()?;
+                let new = same_stream(&d, &old)?;
+                if new != old {
+                    return Some(new);
+                }
+                // The complete addresses expired too (a video paused for hours).
+                yt.forget(&page);
+                let d = yt.details(&page).await.ok()?;
+                same_stream(&d, &old).filter(|n| *n != old)
+            })
+        })
+    }
+
     /// Opens the chosen quality, at `at` or where it should start.
     fn open_stream(self: &Rc<Self>, at: Option<(i64, bool)>) {
         let Some(w) = self.works.get() else {
@@ -973,7 +1091,6 @@ impl App {
             });
             return;
         };
-        let youtube = self.links.youtube.clone();
         let media = {
             let mut n = self.play.now.borrow_mut();
             let Some(n) = n.as_mut() else { return };
@@ -982,7 +1099,8 @@ impl App {
             let captions: Vec<_> = n.caption.iter().cloned().collect();
             let caption = self.ui.global::<Player>().get_captions().then_some(0).filter(|_| !captions.is_empty());
             let (start_ms, paused) = at.unwrap_or((n.start_ms, false));
-            let video = if n.sound { None } else { choose(&n.options, n.height.unwrap_or(self.automatic_height())) };
+            let video =
+                if n.sound { None } else { choose(&n.options, n.height.unwrap_or(self.settings.get().play_height)) };
             let sound = best_sound(&n.options);
             let mut url = video.or(sound).or(n.options.first()).map(|o| (o.url.clone(), o.protocol));
             let mut audio = video.and_then(|v| v.audio_url.clone());
@@ -1012,21 +1130,7 @@ impl App {
                 }
             } else {
                 let Some((url, _)) = url else { return };
-                let (cell, page) = (n.whole.clone(), n.item.url.clone());
-                let renew: Renew = Arc::new(move |old: String| {
-                    let (cell, page, yt) = (cell.clone(), page.clone(), youtube.clone());
-                    Box::pin(async move {
-                        let d = whole(&cell, &yt, &page).await.ok()?;
-                        let new = same_stream(&d, &old)?;
-                        if new != old {
-                            return Some(new);
-                        }
-                        // The complete addresses expired too (a video paused for hours).
-                        yt.forget(&page);
-                        let d = yt.details(&page).await.ok()?;
-                        same_stream(&d, &old).filter(|n| *n != old)
-                    })
-                });
+                let renew = self.renewal(n);
                 let open = |u: &str| w.relay.open(u, &n.headers, Some(renew.clone()));
                 let main = open(&url);
                 let side = audio.as_deref().map(open);
@@ -1065,7 +1169,7 @@ impl App {
             return self.load_now(m);
         }
         let first = self.play.waiting.replace(Some(m.clone())).is_none();
-        self.ui.window().request_redraw();
+        self.video_window().request_redraw();
         if first {
             // A window that is never painted (minimised, no graphics) still gives the sound.
             slint::Timer::single_shot(Duration::from_secs(2), || {
@@ -1081,8 +1185,15 @@ impl App {
         self.play.surface.set(true);
         match self.play.waiting.take() {
             Some(m) => self.load_now(&m),
+            // mpv notices a moment later that the other window took its drawing away, and only then drops the picture.
             None => {
-                self.play.with(|m| m.picture_back());
+                for ms in [0, 60, 200, 600, 1500] {
+                    slint::Timer::single_shot(Duration::from_millis(ms), || {
+                        if let Some(a) = app::get().filter(|a| a.play.surface.get() && !a.play.is_song()) {
+                            a.play.with(|m| m.picture_back());
+                        }
+                    });
+                }
             }
         }
     }
@@ -1134,12 +1245,17 @@ impl App {
     // Following the player.
 
     fn player_changed(self: &Rc<Self>) {
+        self.follow_player();
+        self.mini_shows();
+    }
+    fn follow_player(self: &Rc<Self>) {
         let Some(s) = self.play.with(|m| m.state()) else { return };
         let p = self.ui.global::<Player>();
         let Some((sound, live)) = self.play.now.borrow().as_ref().map(|n| (n.sound, p.get_live())) else { return };
         if !s.active {
             return;
         }
+        self.swapped(s.swap);
         let switching = {
             let mut n = self.play.now.borrow_mut();
             let Some(n) = n.as_mut() else { return };
@@ -1152,7 +1268,7 @@ impl App {
                             || s.position_ms > 0 && !s.buffering && s.tracks_of(TrackKind::Video).next().is_none()))
             {
                 n.switching = false;
-                self.ui.window().request_redraw();
+                self.video_window().request_redraw();
             }
             n.switching
         };
@@ -1180,7 +1296,8 @@ impl App {
         p.set_playing(!s.paused && !s.ended);
         if !s.paused
             && !self.settings.get().background_play
-            && (self.ui.window().is_minimized() || self.play.painted.get().elapsed() > Duration::from_secs(3))
+            && (!self.mini_on() && self.ui.window().is_minimized()
+                || self.play.painted.get().elapsed() > Duration::from_secs(3))
         {
             self.play.with(|m| m.pause(true));
         }
@@ -1295,6 +1412,8 @@ impl App {
             n.skipped = Some(i);
             n.skips[i].clone()
         };
+        log::info!("left out {} s ({})", (found.end_ms - at) / 1000, found.category);
+        self.play.watch.disturbed();
         self.play.with(|m| m.seek(found.end_ms, true));
         self.player_note(tr(&qt_extract::sponsor::label(&found.category)));
     }
@@ -1657,9 +1776,7 @@ impl App {
                 if p.get_full() {
                     self.full_screen(false);
                 }
-                if p.get_mini() {
-                    self.small_window(false);
-                }
+                self.close_mini(false);
                 self.show_bar();
                 if let Some(m) = self.play.media.borrow_mut().as_mut() {
                     let _ = m.set_playback(souvlaki::MediaPlayback::Stopped);
@@ -1704,7 +1821,7 @@ impl App {
         self.queue_changed();
     }
 
-    fn full_screen(self: &Rc<Self>, on: bool) {
+    pub fn full_screen(self: &Rc<Self>, on: bool) {
         let p = self.ui.global::<Player>();
         if on && !self.play.active() {
             return;
@@ -1714,51 +1831,6 @@ impl App {
         }
         p.set_full(on);
         self.ui.window().set_fullscreen(on);
-        self.ui.invoke_focus_page();
-    }
-    /// A small window that stays above the others, where the desktop lets a program do that.
-    fn small_window(self: &Rc<Self>, on: bool) {
-        use slint::winit_030::{WinitWindowAccessor, winit::window::WindowLevel};
-        let p = self.ui.global::<Player>();
-        if on == p.get_mini() || on && (!self.play.active() || self.play.is_song()) {
-            return;
-        }
-        let w = self.ui.window();
-        let was_full = p.get_full();
-        if on {
-            self.remember_window();
-            let last = self.settings.get().window;
-            self.play.before_mini.set(Some(if was_full || w.is_maximized() {
-                slint::LogicalSize::new(last.width, last.height)
-            } else {
-                w.size().to_logical(w.scale_factor())
-            }));
-            if was_full {
-                p.set_full(false);
-                w.set_fullscreen(false);
-            }
-            w.set_maximized(false);
-        }
-        p.set_mini(on);
-        w.with_winit_window(|w| {
-            w.set_window_level(if on { WindowLevel::AlwaysOnTop } else { WindowLevel::Normal });
-            w.set_decorations(!on);
-        });
-        let size = if on { Some(slint::LogicalSize::new(426.0, 240.0)) } else { self.play.before_mini.take() };
-        if let Some(size) = size {
-            let set = move || {
-                if let Some(a) = app::get()
-                    && a.ui.global::<Player>().get_mini() == on
-                {
-                    a.ui.window().set_size(size);
-                }
-            };
-            // The desktop sends its own size after full screen ends; a size asked for before that is lost.
-            slint::Timer::single_shot(Duration::from_millis(if was_full { 250 } else { 30 }), set);
-        }
-        if on && std::env::var_os("WAYLAND_DISPLAY").is_some() {
-            self.toast(t!("If other windows cover it: right-click it in the task bar → keep above others."));
-        }
         self.ui.invoke_focus_page();
     }
     /// The screen doesn't go dark while a video plays; the computer doesn't sleep while a song does.
@@ -1883,28 +1955,6 @@ impl App {
             .collect();
         heights.sort_unstable_by(|a, b| b.cmp(a));
         heights.dedup();
-        let set = |h: Option<i32>| {
-            move |a: &Rc<App>| {
-                if let Some(n) = a.play.now.borrow_mut().as_mut() {
-                    n.height = h;
-                }
-                if h.is_none() {
-                    a.try_everything();
-                }
-                let s = a.play.with(|m| m.state()).unwrap_or_default();
-                a.open_stream(Some((s.position_ms, s.paused)));
-            }
-        };
-        let auto = line(
-            if n.height.is_none() && n.shown_height > 0 {
-                t!("Automatic ({}p)", n.shown_height)
-            } else {
-                t!("Automatic")
-            },
-            Default::default(),
-            set(None),
-        )
-        .on(n.height.is_none());
         let hint = |h: i32| match h {
             2160.. => "4K",
             1440 => "2K",
@@ -1912,13 +1962,11 @@ impl App {
             720 => "HD",
             _ => "",
         };
-        let mut l = vec![auto];
-        l.extend(
-            heights
-                .into_iter()
-                .map(|h| line(format!("{h}p"), Default::default(), set(Some(h))).on(n.height == Some(h)).hint(hint(h))),
-        );
-        l
+        let now = n.shown_height;
+        heights
+            .into_iter()
+            .map(|h| line(format!("{h}p"), Default::default(), move |a| a.pick_height(h)).on(h == now).hint(hint(h)))
+            .collect()
     }
     fn caption_menu(self: &Rc<Self>, s: &qt_player::State) -> Vec<Line> {
         let on = self.ui.global::<Player>().get_captions();
@@ -2461,6 +2509,7 @@ mod tests {
     }
     #[test]
     fn chooses_the_quality() {
+        assert_eq!(choose(&[o(1440, "VP9", "a"), o(720, "H.264", "b")], 1080).unwrap().url, "b");
         let l = [o(2160, "VP9", "a"), o(1080, "AV1", "b"), o(1080, "H.264", "c"), o(720, "H.264", "d")];
         assert_eq!(choose(&l, 1080).unwrap().url, "c");
         assert_eq!(choose(&l, 4320).unwrap().url, "a");

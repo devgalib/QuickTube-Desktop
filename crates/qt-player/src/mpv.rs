@@ -1,5 +1,5 @@
 use crate::ffi::{self, Handle, Lib, event, format};
-use crate::state::{State, chapters, tracks};
+use crate::state::{State, Swap, chapters, tracks};
 use crate::{BANDS, Error, Fit, Media, Result};
 use std::ffi::{CStr, CString, c_char};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -95,6 +95,8 @@ const WATCHED: [(&str, i32); 17] = [
     ("decoder-frame-drop-count", format::DOUBLE),
     ("container-fps", format::DOUBLE),
 ];
+/// Marks the answers about a changed picture.
+const SWAP: u64 = 1 << 62;
 /// Belongs to the player, not to what it plays.
 const LASTING: [&str; 2] = ["pause", "idle-active"];
 
@@ -164,6 +166,14 @@ impl Mpv {
         for (k, v) in fixed.iter().chain(options) {
             // SAFETY: a live handle and two C strings that outlive the call.
             unsafe { (lib.set_option_string)(handle, c(k).as_ptr(), c(v).as_ptr()) };
+        }
+        #[cfg(debug_assertions)]
+        if let Ok(f) = std::env::var("QT_MPV_LOG") {
+            // SAFETY: as above.
+            unsafe {
+                (lib.set_option_string)(handle, c"log-file".as_ptr(), c(&f).as_ptr());
+                (lib.set_option_string)(handle, c"msg-level".as_ptr(), c"all=trace".as_ptr());
+            }
         }
         // SAFETY: a live handle, not initialized before.
         let e = unsafe { (lib.initialize)(handle) };
@@ -249,6 +259,24 @@ impl Mpv {
             self.core.numbered(load, &["loadfile", &url, "replace", "-1", &o]);
         } else {
             self.core.numbered(load, &["loadfile", &url, "replace", &o]);
+        }
+    }
+    /// Changes the picture to another stream of the same video while the sound plays on. `State::swap` tells how it went.
+    pub fn swap_picture(&self, url: &str) {
+        let load = {
+            let mut s = self.lock();
+            s.swap = Swap::Going;
+            s.load
+        };
+        // The new picture begins up to a second beside the sound: it meets it at once, not over five seconds.
+        self.set("mc", "0.1");
+        self.core.numbered(load | SWAP, &["video-add", url, "auto"]);
+    }
+    /// Closes the pictures of earlier changes.
+    pub fn drop_old_pictures(&self) {
+        self.set("mc", "-1");
+        for t in self.state().tracks_of(crate::TrackKind::Video).filter(|t| t.external && !t.selected) {
+            self.command(&["video-remove", &t.id.to_string()]);
         }
     }
     pub fn stop(&self) {
@@ -344,8 +372,10 @@ impl Mpv {
     /// Shows the first picture track again when the file lost it for want of a surface.
     pub fn picture_back(&self) {
         let s = self.state();
-        if s.active && s.loaded && !s.has_video() {
-            self.set("vid", "1");
+        if s.active && s.loaded && !s.tracks_of(crate::TrackKind::Video).any(|t| t.selected) {
+            // The newest one, when the quality was changed.
+            let id = s.tracks_of(crate::TrackKind::Video).filter(|t| t.external).last().map_or(1, |t| t.id);
+            self.set("vid", &id.to_string());
         }
     }
     /// For computers that can't keep up: 0 = everything, 1 = without the filter for block edges between key pictures,
@@ -353,10 +383,12 @@ impl Mpv {
     pub fn ease(&self, level: u8) {
         self.set("vd-lavc-skiploopfilter", ["default", "nonref", "all"][level.min(2) as usize]);
         self.set("vd-lavc-skipframe", if level > 1 { "nonref" } else { "default" });
+        self.ease_now(level);
+    }
+    /// The part of it that can change while playing. The decoder's own settings would make it start again.
+    pub fn ease_now(&self, level: u8) {
         self.set("framedrop", if level > 0 { "decoder+vo" } else { "vo" });
-        if level > 0 {
-            self.set("scale", "bilinear");
-        }
+        self.set("scale", if level > 0 { "bilinear" } else { "bicubic_fast" });
     }
     /// Loudness per band in dB; all zero turns it off.
     pub fn equalizer(&self, gains: &[f32; 10]) {
@@ -393,6 +425,17 @@ impl Mpv {
                 event::SHUTDOWN => return,
                 // Only what comes after the newest load was taken in is about the newest video.
                 event::COMMAND_REPLY => {
+                    if e.reply == s.load | SWAP {
+                        s.swap = if e.error < 0 { Swap::Failed } else { Swap::Done };
+                        drop(s);
+                        // Only now, when the stream is open: until then the old picture plays on.
+                        let all = tracks(&core.text("track-list").unwrap_or_default());
+                        if let Some(t) = all.iter().rev().find(|t| t.kind == crate::TrackKind::Video && t.external) {
+                            core.command(&["set", "vid", &t.id.to_string()]);
+                        }
+                        changed();
+                        continue;
+                    }
                     s.taken |= e.reply != 0 && e.reply == s.load;
                     if e.reply == s.load && e.error < 0 {
                         s.error = Some("Couldn't play this video".into());
@@ -484,6 +527,9 @@ fn apply(s: &mut State, name: &str, number: Option<f64>, flag: bool, text: &str)
         }
         "pause" => s.paused = flag,
         "paused-for-cache" | "seeking" => {
+            if name == "paused-for-cache" {
+                s.starved = flag;
+            }
             s.buffering = flag || !s.loaded && s.active && s.error.is_none();
             return s.buffering != before.0;
         }

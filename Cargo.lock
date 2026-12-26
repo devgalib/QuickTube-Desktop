@@ -4905,9 +4905,11 @@ dependencies = [
  "sha2",
  "slint",
  "souvlaki",
+ "tempfile",
  "tokio",
  "url",
  "winresource",
+ "zbus 5.19.0",
 ]
 
 [[package]]

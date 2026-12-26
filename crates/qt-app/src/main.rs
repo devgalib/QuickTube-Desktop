@@ -8,6 +8,7 @@ mod downloads;
 mod home;
 mod keys;
 mod lists;
+mod mini;
 mod pictures;
 mod plain;
 mod playback;

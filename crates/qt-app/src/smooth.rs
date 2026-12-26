@@ -1,5 +1,5 @@
 //! Keeps video smooth on any computer and network: watches for pictures left out and for waits, and then asks less of the
-//! computer or takes a smaller picture. What was learned about the computer is kept for a week.
+//! computer or takes a smaller picture, without stopping it. The next video starts in the chosen quality again.
 use crate::app::App;
 use crate::text::t;
 use slint::ComponentHandle;
@@ -8,8 +8,6 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 const WEEK: i64 = 7 * 24 * 3600;
-/// The automatic quality never goes above this.
-const FULL: i32 = 1080;
 
 #[derive(Default)]
 pub struct Watch {
@@ -21,8 +19,7 @@ pub struct Watch {
     good: Cell<u32>,
     wait: Cell<Option<Instant>>,
     waits: RefCell<Vec<Instant>>,
-    /// The highest automatic quality the network carried, since the app was opened.
-    network: Cell<Option<i32>>,
+    /// This video is drawn in fewer lines.
     small: Cell<bool>,
     told: Cell<bool>,
     /// Where and when a stream last ended early.
@@ -36,6 +33,11 @@ pub enum Trouble {
 }
 
 impl Watch {
+    pub fn new_video(&self) {
+        self.small.set(false);
+        self.told.set(false);
+        self.waits.borrow_mut().clear();
+    }
     pub fn disturbed(&self) {
         self.quiet_since.set(Some(Instant::now()));
         self.slow.set(0);
@@ -66,19 +68,12 @@ fn now() -> i64 {
 impl App {
     pub fn easy_level(&self) -> u8 {
         let s = self.settings.get();
-        let level = if s.easy_until > now() { s.easy_level.min(2) } else { 0 };
-        self.smooth_watch().small.set(level > 0);
-        level
+        if s.easy_until > now() { s.easy_level.min(2) } else { 0 }
     }
-    pub fn automatic_height(&self) -> i32 {
-        let s = self.settings.get();
-        let computer = if s.easy_until > now() && s.easy_height > 0 { s.easy_height } else { FULL };
-        computer.min(self.smooth_watch().network.get().unwrap_or(FULL))
-    }
-    /// "Automatic" chosen by hand: forget what was learned.
+    /// A quality chosen by hand: forget what was learned.
     pub fn try_everything(&self) {
-        self.smooth_watch().network.set(None);
-        self.settings.update(|s| (s.easy_level, s.easy_height, s.easy_until) = (0, 0, 0));
+        self.smooth_watch().new_video();
+        self.settings.update(|s| (s.easy_level, s.easy_until) = (0, 0));
     }
 
     /// Called whenever something is opened.
@@ -114,16 +109,18 @@ impl App {
         let late = s.drawn_late + s.decoded_late;
         let more = late - w.late.replace(late);
         // A window nobody sees leaves pictures out on purpose.
-        if s.paused || s.ended || !s.loaded || !s.has_video() || self.painted_ago() > Duration::from_millis(1500) {
-            if s.buffering && s.loaded && !s.paused {
-                self.waiting_for_network();
-            } else {
-                w.disturbed();
-            }
-            return;
+        if s.buffering && s.loaded && !s.paused {
+            return self.waiting_for_network(s.starved);
         }
-        if s.buffering {
-            return self.waiting_for_network();
+        // A window nobody sees leaves pictures out on purpose.
+        if s.paused
+            || s.ended
+            || !s.loaded
+            || !s.has_video()
+            || s.swap == qt_player::Swap::Going
+            || self.painted_ago() > Duration::from_millis(1500)
+        {
+            return w.disturbed();
         }
         w.wait.set(None);
         if w.quiet_since.get().is_some_and(|t| t.elapsed() < Duration::from_secs(3)) {
@@ -132,8 +129,10 @@ impl App {
         let rate = s.fps * f64::from(self.play.speed_now(self.settings.get().hold_speed));
         if too_many_late(more, rate, self.screen_rate()) {
             w.good.set(0);
-            w.slow.set(w.slow.get() + 1);
-            if w.slow.get() >= 3 {
+            // A program starting beside it is over in a few seconds; what nobody can watch isn't waited for as long.
+            let bad = if more as f64 > rate / 2.0 { 2 } else { 1 };
+            w.slow.set(w.slow.get() + bad);
+            if w.slow.get() >= if self.smooth_watch().small.get() { 8 } else { 4 } {
                 self.make_easier(Trouble::Computer);
             }
         } else {
@@ -145,7 +144,7 @@ impl App {
         }
     }
 
-    fn waiting_for_network(self: &Rc<Self>) {
+    fn waiting_for_network(self: &Rc<Self>, starved: bool) {
         let w = self.smooth_watch();
         if w.quiet_since.get().is_some_and(|t| t.elapsed() < Duration::from_secs(3)) {
             return;
@@ -153,56 +152,62 @@ impl App {
         let began = w.wait.get();
         if began.is_none() {
             w.wait.set(Some(Instant::now()));
+            // Moving to another place takes its time too; that alone says nothing about the network.
             let mut l = w.waits.borrow_mut();
             l.retain(|t| t.elapsed() < Duration::from_secs(60));
-            l.push(Instant::now());
+            if starved {
+                l.push(Instant::now());
+            }
         }
-        let often = w.waits.borrow().len() >= 2;
-        if often || began.is_some_and(|t| t.elapsed() > Duration::from_secs(4)) {
+        let often = w.waits.borrow().len() >= 3;
+        if often || began.is_some_and(|t| t.elapsed() > Duration::from_secs(6)) {
             self.make_easier(Trouble::Network);
         }
     }
 
     fn make_easier(self: &Rc<Self>, why: Trouble) {
         let w = self.smooth_watch();
-        w.disturbed();
-        w.waits.borrow_mut().clear();
         let level = self.easy_level();
         let heights = self.heights();
         log::info!("not smooth ({why:?}), level {level}, {:?}", heights.as_ref().map(|h| h.2));
-        // Leaving things out costs nothing visible, so that comes first.
-        if why == Trouble::Computer && (level == 0 || level == 1 && heights.is_none()) {
-            self.settings.update(|s| (s.easy_level, s.easy_until) = (level + 1, now() + WEEK));
-            return self.reopen();
+        // Leaving things out costs next to nothing visible and needs no other stream, so that comes first.
+        if why == Trouble::Computer && (level == 0 || !w.small.get()) {
+            w.slow.set(0);
+            if level == 0 {
+                self.settings.update(|s| (s.easy_level, s.easy_until) = (1, now() + WEEK));
+                return self.ease(1);
+            }
+            w.small.set(true);
+            return;
         }
-        let Some((all, by_hand, shown)) = heights else { return };
+        w.disturbed();
+        w.waits.borrow_mut().clear();
+        let Some((all, by_hand, shown)) = heights else {
+            // A file has no smaller form: only every second picture.
+            if why == Trouble::Computer && level == 1 {
+                self.settings.update(|s| (s.easy_level, s.easy_until) = (2, now() + WEEK));
+                self.reopen();
+            }
+            return;
+        };
         // A stream too big for the connection is far too big; one step down would only stall again.
         let below = if why == Trouble::Network { shown * 2 / 3 } else { shown };
         let Some(next) = lower(&all, below).or_else(|| lower(&all, shown)) else { return };
+        // Chosen by hand just now: only an offer. Otherwise it is offered as the choice for every video. Once a video.
         if by_hand {
-            // Chosen by hand: only an offer, and only once.
             if !w.told.replace(true) {
                 let text = match why {
                     Trouble::Computer => t!("This quality is too much for this computer"),
                     Trouble::Network => t!("This quality is too much for the connection"),
                 };
-                self.toast_with(text, &t!("Automatic quality"), move |a| {
-                    a.use_automatic();
-                    a.limit(why, next);
-                    a.reopen();
-                });
+                self.toast_with(text, &t!("Use {}p", next), move |a| a.lower_picture(next));
             }
             return;
         }
-        self.limit(why, next);
-        self.toast(t!("{}p now, so that it plays smoothly", next));
-        self.reopen();
-    }
-    fn limit(&self, why: Trouble, height: i32) {
-        match why {
-            Trouble::Computer => self.settings.update(|s| (s.easy_height, s.easy_until) = (height, now() + WEEK)),
-            Trouble::Network => self.smooth_watch().network.set(Some(height)),
-        }
+        self.toast_with(t!("{}p for this video, so that it plays smoothly", next), &t!("Always {}p", next), move |a| {
+            a.set(|s| s.play_height = qt_model::default_quality::usual(next));
+        });
+        self.lower_picture(next);
     }
 
     /// The stream ended long before the video does: the connection was lost. Goes on from there.

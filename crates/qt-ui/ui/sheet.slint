@@ -2,7 +2,7 @@ import { Theme, App } from "theme.slint";
 import { Icons } from "icons.slint";
 import { Icon, Label, Small, Heading, Press, IconBtn, Btn, Chip, Notice, Spinner, Bone, Field, Look, Scroll, Check, Toggle } from "widgets.slint";
 
-export struct Format { title: string, info: string, size: string, badge: string, head: string, on: bool, best: bool }
+export struct Format { title: string, info: string, size: string, badge: string, head: string, on: bool }
 export struct Tick { text: string, on: bool, picture: image, video: bool }
 
 export global Sheet {
@@ -118,7 +118,7 @@ component FormatRow {
         HorizontalLayout {
             padding-left: 13px; padding-right: 13px; spacing: 8px;
             Label { text: root.f.title; font-weight: 700; font-size: Theme.f13; }
-            if root.f.badge != "": VerticalLayout { alignment: center; Rectangle { width: bt.preferred-width + 12px; height: bt.preferred-height + 4px; border-radius: 5px; background: root.f.best ? Theme.accent : Theme.field; bt := Text { text: root.f.badge; font-size: Theme.f11; font-weight: 700; color: root.f.best ? Theme.on-accent : Theme.dim; } } }
+            if root.f.badge != "": VerticalLayout { alignment: center; Rectangle { width: bt.preferred-width + 12px; height: bt.preferred-height + 4px; border-radius: 5px; background: Theme.field; bt := Text { text: root.f.badge; font-size: Theme.f11; font-weight: 700; color: Theme.dim; } } }
             Small { text: root.f.info; horizontal-stretch: 1; }
             Small { text: root.f.size; font-weight: 600; color: Theme.text; }
         }

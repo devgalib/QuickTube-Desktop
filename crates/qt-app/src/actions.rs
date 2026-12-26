@@ -526,7 +526,7 @@ impl App {
         );
         q.choices = BatchQuality::ALL
             .iter()
-            .map(|b| (format!("{}  ·  {}", tr(b.label()), tr(b.hint())), *b == BatchQuality::P720))
+            .map(|b| (format!("{}  ·  {}", tr(b.label()), tr(b.hint())), *b == BatchQuality::P1080))
             .collect();
         self.ask(q, move |a, r| {
             let b = r

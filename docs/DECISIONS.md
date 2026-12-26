@@ -168,3 +168,17 @@ when a build has both values (`QT_GA_ID`, `QT_GA_KEY`).
   chip.
 - Built-in browser on Linux: GStreamer's VP9 and AV1 decoders on the graphics chip stop at the first picture inside
   WebKitGTK (measured with VP9 on AMD), so they are switched off, and pages are told to prefer H.264.
+
+## 23. 1080p, no breaks, and a window for the video alone (27 Dec 2026)
+- **Quality:** videos play and download in 1080p until another one is chosen; that choice is kept in the settings
+  (`play_height`, `default_quality`). A video without it gives the nearest lower one. There is no "Automatic" and no
+  "Recommended" any more. Replaces what decision "smooth video" said about both.
+- **Not smooth:** a lower quality now counts for that video only, and is offered as the choice for all. First come two steps
+  that need no other stream. A program starting beside it (measured with a load of 20 on 12 threads) used to make the
+  app open the stream anew up to three times, each about a second without sound: that was the "skipping".
+- **Changing the picture** adds the new stream beside the old one (`video-add`), so the sound never stops. mpv's `mc` is
+  raised for three seconds, else the picture runs up to a second beside the sound and needs five to come back.
+- **SponsorBlock is off** until asked for: jumps nobody expects look like a fault.
+- **Small window:** a second Slint window (`mini.rs`, `mini.slint`). mpv draws into one window at a time; the one that has the
+  picture frees its renderer in its own frame, then the other makes one. The app's window stays usable. On KDE with Wayland a
+  small KWin script keeps it above the others and fetches the app's window back; other Wayland desktops get a hint instead.

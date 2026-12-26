@@ -38,7 +38,7 @@ fn next(steps: Vec<String>, i: usize, tries: u32) {
                 }
             }
             "wait" => pause = arg.parse().unwrap_or(500),
-            "shot" => shot(&a, arg),
+            "shot" => shot(a.ui.window(), arg),
             "run" => {
                 let (name, rest) = arg.split_once(' ').unwrap_or((arg, ""));
                 a.run(name, rest);
@@ -84,6 +84,15 @@ fn next(steps: Vec<String>, i: usize, tries: u32) {
             "backup" => a.write_backup(arg.into()),
             "restore" => a.read_backup(arg.into()),
             "seek" => a.seek_part(arg.parse().unwrap_or(0.0), true),
+            // `small toggle`: a button of the small window. `smallshot a.png`: its picture.
+            "small" => match a.mini_window() {
+                Some(m) => m.invoke_run(arg.into()),
+                None => println!("never opened: the small window"),
+            },
+            "smallshot" => match a.mini_window() {
+                Some(m) => shot(m.window(), arg),
+                None => println!("never opened: the small window"),
+            },
             "minimise" => a.ui.window().set_minimized(arg != "0"),
             // One setting as it stands in settings.json: `set accent "ROSE"`.
             "set" => {
@@ -129,9 +138,8 @@ fn next(steps: Vec<String>, i: usize, tries: u32) {
     slint::Timer::single_shot(Duration::from_millis(pause), move || next(steps, i + 1, 0));
 }
 
-fn shot(a: &Rc<App>, path: &str) {
-    use slint::ComponentHandle;
-    match a.ui.window().take_snapshot() {
+fn shot(w: &slint::Window, path: &str) {
+    match w.take_snapshot() {
         Ok(b) => {
             let img = image::RgbaImage::from_raw(b.width(), b.height(), b.as_bytes().to_vec());
             if let Some(Err(e)) = img.map(|i| image::DynamicImage::ImageRgba8(i).into_rgb8().save(path)) {

@@ -314,6 +314,12 @@ impl App {
             "Player" => {
                 r.toggle("resume", t!("Go on where you stopped"), none(), s.resume_playback);
                 r.toggle("autoplay", t!("Play the next video by itself"), t!("Online videos"), s.autoplay_next);
+                r.choice(
+                    "play-quality",
+                    t!("Picture quality"),
+                    t!("A video that doesn't have it plays in the nearest lower one"),
+                    format!("{}p", s.play_height),
+                );
                 r.choice("end", t!("When a downloaded video ends"), none(), tr(s.video_end_mode.label()));
                 r.choice("step", t!("Arrow keys jump"), none(), t!("{} seconds", s.seek_step_sec));
                 r.choice(
@@ -604,6 +610,17 @@ impl App {
                             pick("quality", move |s| s.default_quality = (*q).into()),
                         )
                         .on(*q == s.default_quality)
+                    })
+                    .collect(),
+            ),
+            "play-quality" => (
+                t!("Picture quality"),
+                default_quality::HEIGHTS
+                    .iter()
+                    .rev()
+                    .map(|h| {
+                        line(format!("{h}p"), tick(), pick("play-quality", move |s| s.play_height = *h))
+                            .on(*h == s.play_height)
                     })
                     .collect(),
             ),

@@ -22,7 +22,7 @@ pub struct PlainState {
 }
 impl Default for PlainState {
     fn default() -> Self {
-        Self { quality: Cell::new(BatchQuality::P720), job: Cell::new(0), filter: Cell::new(0), help: Cell::new(0) }
+        Self { quality: Cell::new(BatchQuality::P1080), job: Cell::new(0), filter: Cell::new(0), help: Cell::new(0) }
     }
 }
 

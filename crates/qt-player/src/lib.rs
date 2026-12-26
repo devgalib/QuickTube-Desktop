@@ -9,7 +9,7 @@ pub use mpv::{Mpv, library_version};
 #[cfg(feature = "slint")]
 pub use render::picture;
 pub use render::{Display, Renderer};
-pub use state::{Chapter, State, Track, TrackKind};
+pub use state::{Chapter, State, Swap, Track, TrackKind};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
