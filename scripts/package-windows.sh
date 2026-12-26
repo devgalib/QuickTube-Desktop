@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
 # scripts/package-windows.sh FOLDER: makes the Windows installers and the portable .zip in dist/ from the .exe files in
-# FOLDER. Runs on Linux; needs python3, makensis and 7z.
+# FOLDER. Runs on Linux; needs python3 and makensis.
 # Two installers: one with the player library and ffmpeg, one "small" without them.
-#   PARTS=folder   where the two archives are kept (default .dev/tools/get); missing ones are fetched and checked.
+#   MEDIA=folder   the player library and ffmpeg, made by packaging/media/build.sh windows (default .dev/media/windows).
 source "$(dirname "$0")/package-common.sh"
 from="${1:?the folder with quicktube-desktop.exe}"
-need python3 makensis 7z curl sha256sum
+need python3 makensis
+media="${MEDIA:-.dev/media/windows}"
+for f in libmpv-2.dll ffmpeg.exe licences/MEDIA-SOURCES.txt; do
+  [ -f "$media/$f" ] || { echo "no $media/$f: run packaging/media/build.sh windows $media first" >&2; exit 1; }
+done
 [ -f "$from/quicktube-desktop.exe" ] || { echo "no $from/quicktube-desktop.exe" >&2; exit 1; }
 work="$(mktemp -d "${TMPDIR:-/tmp}/qt-package.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
-parts="${PARTS:-.dev/tools/get}"
-mkdir -p "$parts" "$work/app/licences"
+mkdir -p "$work/app/licences"
 
 python3 - "$from/quicktube-desktop.exe" <<'P' || { [ -n "${ALLOW_BARE:-}" ] || exit 1; }
 import struct, sys
@@ -43,21 +46,9 @@ P
 out="$(cd "$dist" && pwd)"
 pack "$work/app" "$out/QuickTube-Desktop-$version-setup-small.exe"
 
-cp packaging/windows/SOURCES.txt "$work/app/licences/"
-while read -r name url sum; do
-  [[ "$name" == "#"* || -z "$name" ]] && continue
-  file="$parts/${url##*/}"
-  [ -f "$file" ] || { curl -fsSL --retry 3 -o "$file.part" "$url"; mv "$file.part" "$file"; }
-  echo "$sum  $file" | sha256sum -c --quiet || { echo "$file isn't the published file; delete it and try again" >&2; exit 1; }
-  printf '%s\n  SHA-256 %s\n' "$url" "$sum" >> "$work/app/licences/SOURCES.txt"
-  mkdir "$work/$name"
-  7z x -y -bd -bso0 -o"$work/$name" "$file"
-done < packaging/windows/parts.txt
-# Beside the program: that is where the app looks first.
-mkdir "$work/app/tools"
-cp "$(find "$work/libmpv" -name libmpv-2.dll)" "$work/app/"
-cp "$(find "$work/ffmpeg" -name ffmpeg.exe)" "$work/app/tools/"
-cp "$(find "$work/ffmpeg" -maxdepth 2 -name README.txt)" "$work/app/licences/FFMPEG-README.txt"
+# Beside the program: ffmpeg and the player share the libraries that lie there.
+cp "$media"/*.dll "$media/ffmpeg.exe" "$work/app/"
+cp "$media"/licences/* packaging/windows/SOURCES.txt "$work/app/licences/"
 pack "$work/app" "$out/QuickTube-Desktop-$version-setup.exe"
 
 python3 - "$work/app" "$out/QuickTube-Desktop-$version-windows-x64.zip" "QuickTube Desktop" <<'P'

@@ -6,8 +6,8 @@ pictures.rs, playback.rs, video.rs)."""
 import functools, http.server, json, os, pathlib, subprocess, sys, tempfile, threading
 
 exe = ".exe" if os.name == "nt" else ""
-media, full = (pathlib.Path(p).resolve() for p in sys.argv[1:3])
-player = pathlib.Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None
+paths = [pathlib.Path(p).resolve() for p in sys.argv[1:] if not p.startswith("--")]
+media, full, player = paths[0], paths[1], paths[2] if len(paths) > 2 else None
 mine, big = str(media / f"ffmpeg{exe}"), str(full if full.is_file() else full / f"ffmpeg{exe}")
 probe = str(pathlib.Path(big).with_name(f"ffprobe{exe}"))
 tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)

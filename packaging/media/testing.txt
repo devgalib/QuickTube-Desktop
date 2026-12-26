@@ -1,0 +1,4 @@
+# Only for the tests on Windows, never shipped: a complete ffmpeg that makes the files to work on, and OpenGL without a
+# graphics card. Name, address, SHA-256 (as published with each release).
+ffmpeg https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.7z 835b9a733445ba7a56a37a26cf7bde84e2f3ce7da2a8ec984276bb2abb1b922c
+mesa https://github.com/pal1000/mesa-dist-win/releases/download/26.3.3/mesa3d-26.3.3-release-mingw.7z fd4038ac84d1e95b72675178c9fe02b92ae5eb8b8683d3bfe64c21704944e97e

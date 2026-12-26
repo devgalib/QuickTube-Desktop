@@ -127,6 +127,28 @@ jobs:
       - name: Release build
         env: *reports
         run: scripts/release.sh
+      # The player library and ffmpeg: built once for each state of packaging/media, then taken from the cache.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: media
+        with:
+          path: .dev/media/macos
+          key: media-macos-${{ matrix.arch }}-${{ hashFiles('packaging/media/build.sh', 'packaging/media/*s.txt') }}
+      - name: Player library and ffmpeg
+        if: steps.media.outputs.cache-hit != 'true'
+        run: |
+          brew install nasm pkgconf
+          packaging/media/build.sh macos .dev/media/macos
+      - name: Try them
+        run: |
+          brew install ffmpeg
+          cc -o play packaging/media/play.c -framework OpenGL
+          python3 packaging/media/check.py .dev/media/macos "$(brew --prefix)/bin" ./play
+          # The app's own tests of downloads and playing, with our ffmpeg doing the app's part.
+          mkdir -p target/debug/deps/tools
+          cp .dev/media/macos/*.dylib target/debug/deps/
+          cp .dev/media/macos/*.dylib .dev/media/macos/ffmpeg target/debug/deps/tools/
+          cargo test --locked -p qt-download --test media -p qt-player --test play
+          rm -r target/debug
       - name: Package
         run: scripts/package-macos.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -135,8 +157,35 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  windows-media:
+    name: Windows player library and ffmpeg
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 60
+    steps:
+      - name: System packages
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential bzip2 ca-certificates cmake curl git mingw-w64 nasm \
+            pkg-config python3-venv xz-utils
+      - *checkout
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: media
+        with:
+          path: .dev/media/windows
+          key: media-windows-${{ hashFiles('packaging/media/build.sh', 'packaging/media/*s.txt') }}
+      - name: Build
+        if: steps.media.outputs.cache-hit != 'true'
+        run: packaging/media/build.sh windows .dev/media/windows
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-media
+          path: .dev/media/windows
+          if-no-files-found: error
+
   windows:
     name: Windows programs
+    needs: windows-media
     runs-on: windows-latest
     timeout-minutes: 120
     env:
@@ -155,16 +204,19 @@ jobs:
       - name: Version
         run: python scripts/set-version.py $env:NUMBER
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - name: ffmpeg for the tests
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-media
+          path: media
+      # Also puts a complete ffmpeg on the path, which makes the files for the tests.
+      - name: Try the player library and ffmpeg
         shell: bash
         run: |
-          read -r _ url sum < <(grep '^ffmpeg ' packaging/windows/parts.txt)
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/ffmpeg.7z" "$url"
-          echo "$sum  $RUNNER_TEMP/ffmpeg.7z" | tr '\\' / | sha256sum -c -
-          7z x -y -bd -o"$RUNNER_TEMP/ffmpeg" "$RUNNER_TEMP/ffmpeg.7z" > /dev/null
-          bin="$(dirname "$(find "$(cygpath -u "$RUNNER_TEMP")/ffmpeg" -name ffmpeg.exe | head -1)")"
-          "$bin/ffmpeg.exe" -hide_banner -version > version.txt && head -1 version.txt && rm version.txt
-          cygpath -w "$bin" >> "$GITHUB_PATH"
+          packaging/media/check-windows.sh media
+          # In the tests, too, ours does the app's part.
+          mkdir -p target/debug/deps/tools
+          cp media/*.dll target/debug/deps/
+          cp media/*.dll media/ffmpeg.exe target/debug/deps/tools/
       - run: cargo test --workspace --locked --no-fail-fast
       - name: Release build
         env: *reports
@@ -177,16 +229,20 @@ jobs:
 
   windows-packages:
     name: Windows packages
-    needs: windows
+    needs: [windows, windows-media]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - *checkout
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends nsis 7zip
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends nsis
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: windows-programs
           path: programs
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-media
+          path: .dev/media/windows
       - run: |
           python3 scripts/set-version.py "$NUMBER"
           scripts/package-windows.sh programs
@@ -211,10 +267,12 @@ jobs:
           $setup = (Get-ChildItem *-setup.exe).FullName
           if ((Start-Process $setup /S -Wait -PassThru).ExitCode -ne 0) { throw "the installer failed" }
           $home_ = "$env:LOCALAPPDATA\Programs\QuickTube Desktop"
-          foreach ($f in "quicktube-desktop.exe", "libmpv-2.dll", "tools\ffmpeg.exe", "licences\LICENSE.txt") {
+          foreach ($f in "quicktube-desktop.exe", "libmpv-2.dll", "ffmpeg.exe", "licences\LICENSE.txt") {
             if (-not (Test-Path "$home_\$f")) { throw "$f is missing" }
           }
           if ((Start-Process "$home_\quicktube-desktop.exe" --version -Wait -PassThru).ExitCode -ne 0) { throw "the app doesn't start" }
+          & "$home_\ffmpeg.exe" -hide_banner -version
+          if ($LASTEXITCODE -ne 0) { throw "ffmpeg doesn't start" }
           Start-Process "$home_\uninstall.exe" "/S _?=$home_" -Wait
           if (Test-Path "$home_\quicktube-desktop.exe") { throw "the app is still there" }
           if (Test-Path "HKCU:\Software\Classes\quicktube") { throw "the link handler is still there" }

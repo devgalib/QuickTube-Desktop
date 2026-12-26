@@ -91,16 +91,17 @@ make -j "$jobs" libz.a; make install > /dev/null || true
 
 if [ "$target" = windows ]; then
   in_src win-iconv
-  $CC $CFLAGS -c win_iconv.c -o win_iconv.o
+  # Text to convert is "char **", as everywhere else.
+  $CC $CFLAGS -DWINICONV_CONST= -c win_iconv.c -o win_iconv.o
   $AR rcs "$pre/lib/libiconv.a" win_iconv.o
-  cp iconv.h "$pre/include/"
+  { echo "#define WINICONV_CONST"; cat iconv.h; } > "$pre/include/iconv.h"
 
   in_src nv-codec-headers
   make PREFIX="$pre" install > /dev/null
 fi
 
 in_src libxml2
-use_configure "${auto_for[@]}" --with-minimum --with-tree --with-output --with-threads --without-python
+use_configure "${auto_for[@]}" --with-minimum --with-output --with-threads --without-python
 
 in_src dav1d
 use_meson -Denable_tools=false -Denable_tests=false
@@ -165,13 +166,13 @@ list() { local kind="$1" x; shift; for x in "$@"; do ff+=("--enable-$kind=$x"); 
 ff=(--prefix="$pre" --enable-gpl --enable-shared --disable-static --disable-doc --disable-debug --disable-autodetect
   --disable-ffplay --disable-ffprobe --enable-zlib --enable-libxml2 --enable-libdav1d --enable-libopus --enable-libmp3lame
   --enable-libx264 --disable-encoders --disable-muxers --disable-filters --disable-devices --enable-indev=lavfi
-  --disable-decoder=libopus --pkg-config=pkg-config --extra-cflags="-I$pre/include" --extra-ldflags="-L$pre/lib")
+  --disable-decoder=libopus --enable-iconv --extra-libs=-liconv --pkg-config=pkg-config --extra-cflags="-I$pre/include" --extra-ldflags="-L$pre/lib")
 # Sound the app offers, pictures, the slide show (x264), and what "-f null", captions and mpv's screenshots need.
 list encoder aac libmp3lame libopus flac pcm_s16le pcm_s24le pcm_s32le pcm_f32le pcm_u8 libx264 mpeg4 mjpeg png bmp \
-  rawvideo wrapped_avframe mov_text subrip srt ass ssa webvtt text ac3
+  rawvideo wrapped_avframe movtext subrip srt ass ssa webvtt text ac3
 list muxer mp4 mov ipod m4v matroska matroska_audio webm mp3 adts ogg opus flac wav caf avi flv mpegts hls segment mjpeg image2 image2pipe \
-  null rawvideo srt ass webvtt spdif concat ffmetadata pcm_s16le data
-list filter abuffer abuffersink buffer buffersink aformat anull aresample asetpts asetrate asetnsamples asplit atempo atrim \
+  null rawvideo srt ass webvtt spdif ffmetadata pcm_s16le data
+list filter aformat anull aresample asetpts asetrate asetnsamples asplit atempo atrim \
   afade amix amerge apad adelay channelmap channelsplit pan join volume equalizer bass treble highpass lowpass superequalizer \
   acompressor alimiter dynaudnorm loudnorm silenceremove firequalizer \
   null copy format noformat scale crop pad fps framerate setpts settb setsar setdar trim fade overlay concat split hflip vflip \
@@ -179,11 +180,11 @@ list filter abuffer abuffersink buffer buffersink aformat anull aresample asetpt
   anullsrc sine color testsrc testsrc2 nullsrc
 case "$target" in
   windows)
-    ff+=(--arch=x86_64 --target-os=mingw32 --enable-cross-compile --cross-prefix=$cross --enable-w32threads --enable-iconv
+    ff+=(--arch=x86_64 --target-os=mingw32 --enable-cross-compile --cross-prefix=$cross --enable-w32threads
       --enable-schannel --enable-d3d11va --enable-dxva2 --enable-ffnvcodec --enable-nvdec --extra-ldflags="${link[*]}")
     ;;
   macos)
-    ff+=(--cc=clang --enable-pthreads --enable-iconv --enable-securetransport --enable-videotoolbox --install-name-dir=@rpath
+    ff+=(--cc=clang --enable-pthreads --enable-securetransport --enable-videotoolbox --install-name-dir=@rpath
       --extra-ldflags="${link[*]} -Wl,-rpath,@loader_path -Wl,-rpath,@loader_path/../Frameworks -Wl,-rpath,$pre/lib")
     ;;
 esac
