@@ -268,6 +268,20 @@ impl App {
             "frames" => {
                 let f = self.play.frames_seen.replace(Default::default());
                 let mpv = |n: &str| self.play.with(|m| m.get(n)).flatten().unwrap_or_default();
+                let times = std::mem::take(&mut *self.play.rhythm.borrow_mut());
+                let mut gaps: Vec<f64> = times.windows(2).map(|w| (w[1] - w[0]).as_secs_f64() * 1000.0).collect();
+                gaps.sort_by(f64::total_cmp);
+                let part = |p: f64| gaps.get((gaps.len() as f64 * p) as usize).copied().unwrap_or(0.0);
+                println!(
+                    "rhythm: {} pictures; ms between them: 1% {:.0}, half {:.0}, 95% {:.0}, 99% {:.0}, most {:.0}; over 60 ms: {}",
+                    times.len(),
+                    part(0.01),
+                    part(0.5),
+                    part(0.95),
+                    part(0.99),
+                    gaps.last().unwrap_or(&0.0),
+                    gaps.iter().filter(|g| **g > 60.0).count()
+                );
                 format!(
                     "{} frames, longest gap {:?}, longest work {:?}; video fps {} dropped {} late {} decoder {}",
                     f.0,
@@ -277,6 +291,27 @@ impl App {
                     mpv("frame-drop-count"),
                     mpv("vo-delayed-frame-count"),
                     mpv("hwdec-current")
+                )
+            }
+            "stream" => {
+                let mpv = |n: &str| self.play.with(|m| m.get(n)).flatten().unwrap_or_default();
+                let s = self.play.with(|m| m.state()).unwrap_or_default();
+                format!(
+                    "at {} buffered to {} stalled {} vid {} aid {} {}x{} {} speed {} avsync {} cache {} eof {} shown {} video {}",
+                    s.position_ms,
+                    s.buffered_ms,
+                    s.buffering,
+                    mpv("vid"),
+                    mpv("aid"),
+                    s.width,
+                    s.height,
+                    mpv("video-codec"),
+                    mpv("speed"),
+                    mpv("avsync"),
+                    mpv("cache-speed"),
+                    mpv("eof-reached"),
+                    self.ui.global::<Player>().get_quality(),
+                    self.ui.global::<Player>().get_video(),
                 )
             }
             "uptime" => format!("{:?}", self.started.elapsed()),

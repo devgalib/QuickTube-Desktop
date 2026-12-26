@@ -54,7 +54,7 @@ fn now() -> u64 {
 /// The build may report at all; the settings page has a switch only then.
 pub fn built_in() -> bool {
     let given = |v: Option<&str>| v.is_some_and(|v| !v.is_empty());
-    !cfg!(debug_assertions) && given(STREAM) && given(KEY)
+    (!cfg!(debug_assertions) || std::env::var_os("QT_USAGE").is_some()) && given(STREAM) && given(KEY)
 }
 
 /// A random number for this installation; it says nothing about the person or the computer.
@@ -109,16 +109,9 @@ fn body(client: &str, session: u64, engaged: u64, name: &str, mut params: Value)
     params["engagement_time_msec"] = json!(engaged.max(1));
     params["app_version"] = json!(env!("CARGO_PKG_VERSION"));
     params["platform_name"] = json!(format!("{} {}", std::env::consts::OS, std::env::consts::ARCH));
-    let os = match std::env::consts::OS {
-        "linux" => "Linux",
-        "windows" => "Windows",
-        "macos" => "macOS",
-        other => other,
-    };
     json!({
         "client_id": client,
         "consent": {"ad_user_data": "DENIED", "ad_personalization": "DENIED"},
-        "device": {"category": "desktop", "operating_system": os},
         "events": [{"name": name, "params": params}],
     })
 }

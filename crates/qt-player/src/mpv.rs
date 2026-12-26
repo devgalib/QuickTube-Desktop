@@ -15,13 +15,29 @@ unsafe impl Sync for Core {}
 
 impl Core {
     fn command<S: AsRef<str>>(&self, args: &[S]) {
+        self.numbered(0, args);
+    }
+    /// mpv answers with the number once the command has run.
+    fn numbered<S: AsRef<str>>(&self, number: u64, args: &[S]) {
         let own: Vec<CString> = args.iter().map(|a| c(a.as_ref())).collect();
         let mut l: Vec<*const c_char> = own.iter().map(|a| a.as_ptr()).collect();
         l.push(std::ptr::null());
         // SAFETY: a null-ended list of C strings that outlive the call; mpv copies them.
-        let e = unsafe { (self.lib.command_async)(self.handle, 0, l.as_ptr()) };
+        let e = unsafe { (self.lib.command_async)(self.handle, number, l.as_ptr()) };
         if e < 0 {
             log::warn!("player: {} refused: {}", args[0].as_ref(), error(self.lib, e));
+        }
+    }
+    fn text(&self, name: &str) -> Option<String> {
+        // SAFETY: a live handle and a C string; the answer is ours until freed.
+        unsafe {
+            let p = (self.lib.get_property_string)(self.handle, c(name).as_ptr());
+            if p.is_null() {
+                return None;
+            }
+            let s = CStr::from_ptr(p).to_string_lossy().into_owned();
+            (self.lib.free)(p.cast());
+            Some(s)
         }
     }
 }
@@ -60,7 +76,7 @@ fn quoted(s: &str) -> String {
     format!("%{}%{s}", s.len())
 }
 
-const WATCHED: [(&str, i32); 14] = [
+const WATCHED: [(&str, i32); 17] = [
     ("time-pos", format::DOUBLE),
     ("duration", format::DOUBLE),
     ("demuxer-cache-time", format::DOUBLE),
@@ -75,7 +91,12 @@ const WATCHED: [(&str, i32); 14] = [
     ("chapter-list", format::STRING),
     ("sub-text", format::STRING),
     ("idle-active", format::FLAG),
+    ("frame-drop-count", format::DOUBLE),
+    ("decoder-frame-drop-count", format::DOUBLE),
+    ("container-fps", format::DOUBLE),
 ];
+/// Belongs to the player, not to what it plays.
+const LASTING: [&str; 2] = ["pause", "idle-active"];
 
 impl Mpv {
     /// `changed` runs on the player's own thread, after every change worth showing.
@@ -119,7 +140,17 @@ impl Mpv {
             ("demuxer-max-bytes", "64MiB"),
             ("demuxer-max-back-bytes", "24MiB"),
             ("demuxer-readahead-secs", "4"),
-            ("cache-pause-wait", "1"),
+            // After a stall, enough to go on with; one second at a time looks like a broken film.
+            ("cache-pause-wait", "3"),
+            // What costs a weak graphics chip most and shows least.
+            ("scale", "bicubic_fast"),
+            ("cscale", "bilinear"),
+            ("dscale", "bilinear"),
+            ("dither-depth", "no"),
+            ("correct-downscaling", "no"),
+            ("linear-downscaling", "no"),
+            ("sigmoid-upscaling", "no"),
+            ("hdr-compute-peak", "no"),
             // The app draws text captions itself.
             ("sub-auto", "no"),
             ("sub-visibility", "no"),
@@ -167,25 +198,30 @@ impl Mpv {
     }
     /// A property as text, for details and tests.
     pub fn get(&self, name: &str) -> Option<String> {
-        // SAFETY: a live handle and a C string; the answer is ours until freed.
-        unsafe {
-            let p = (self.core.lib.get_property_string)(self.core.handle, c(name).as_ptr());
-            if p.is_null() {
-                return None;
-            }
-            let s = CStr::from_ptr(p).to_string_lossy().into_owned();
-            (self.core.lib.free)(p.cast());
-            Some(s)
-        }
+        self.core.text(name)
     }
 
     pub fn load(&self, m: &Media) {
-        *self.lock() =
-            State { active: true, buffering: true, position_ms: m.start_ms, paused: m.paused, ..Default::default() };
+        let load = {
+            let mut s = self.lock();
+            let load = s.load + 1;
+            *s = State {
+                active: true,
+                buffering: true,
+                position_ms: m.start_ms,
+                paused: m.paused,
+                load,
+                ..Default::default()
+            };
+            load
+        };
         let mut o = vec![
             format!("start={:.3}", m.start_ms as f64 / 1000.0),
             format!("vid={}", if m.sound_only { "no" } else { "auto" }),
         ];
+        if m.rough {
+            o.push("hr-seek=no".into());
+        }
         o.extend(m.audio.iter().map(|a| format!("audio-file={}", quoted(a))));
         let ua = m.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("user-agent"));
         o.extend(ua.map(|(_, v)| format!("user-agent={}", quoted(v))));
@@ -210,13 +246,16 @@ impl Mpv {
         let url = if m.url.contains("://") || m.url.starts_with('/') { m.url.clone() } else { format!("./{}", m.url) };
         let url = if cfg!(windows) && !m.url.contains("://") { m.url.clone() } else { url };
         if new {
-            self.command(&["loadfile", &url, "replace", "-1", &o]);
+            self.core.numbered(load, &["loadfile", &url, "replace", "-1", &o]);
         } else {
-            self.command(&["loadfile", &url, "replace", &o]);
+            self.core.numbered(load, &["loadfile", &url, "replace", &o]);
         }
     }
     pub fn stop(&self) {
-        *self.lock() = State::default();
+        {
+            let mut s = self.lock();
+            *s = State { load: s.load + 1, ..Default::default() };
+        }
         self.command(&["stop"]);
     }
     pub fn pause(&self, on: bool) {
@@ -309,6 +348,16 @@ impl Mpv {
             self.set("vid", "1");
         }
     }
+    /// For computers that can't keep up: 0 = everything, 1 = without the filter for block edges between key pictures,
+    /// 2 = without it at all and only every second picture where the format allows it. Counts from the next `load`.
+    pub fn ease(&self, level: u8) {
+        self.set("vd-lavc-skiploopfilter", ["default", "nonref", "all"][level.min(2) as usize]);
+        self.set("vd-lavc-skipframe", if level > 1 { "nonref" } else { "default" });
+        self.set("framedrop", if level > 0 { "decoder+vo" } else { "vo" });
+        if level > 0 {
+            self.set("scale", "bilinear");
+        }
+    }
     /// Loudness per band in dB; all zero turns it off.
     pub fn equalizer(&self, gains: &[f32; 10]) {
         let chain: Vec<String> = BANDS
@@ -331,19 +380,44 @@ impl Mpv {
             // SAFETY: only this thread waits for events; the event stays valid until the next call.
             let e = unsafe { &*(core.lib.wait_event)(core.handle, 0.5) };
             let Some(state) = state.upgrade() else { return };
+            // mpv only reports what changed. A new video with the size and tracks of the last one brings no report, so at
+            // these moments everything is asked for. Not under the lock: mpv may be waiting for the window.
+            let facts = if matches!(e.id, event::FILE_LOADED | event::VIDEO_RECONFIG | event::PLAYBACK_RESTART) {
+                WATCHED.iter().filter(|w| !LASTING.contains(&w.0)).map(|w| (w, core.text(w.0))).collect()
+            } else {
+                Vec::new()
+            };
             let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
             let show = match e.id {
                 event::NONE => false,
                 event::SHUTDOWN => return,
+                // Only what comes after the newest load was taken in is about the newest video.
+                event::COMMAND_REPLY => {
+                    s.taken |= e.reply != 0 && e.reply == s.load;
+                    if e.reply == s.load && e.error < 0 {
+                        s.error = Some("Couldn't play this video".into());
+                        s.buffering = false;
+                    }
+                    e.error < 0
+                }
                 event::START_FILE => {
+                    s.ours = s.taken;
                     s.loaded = false;
                     false
+                }
+                event::FILE_LOADED | event::END_FILE | event::VIDEO_RECONFIG | event::PLAYBACK_RESTART if !s.ours => {
+                    false
+                }
+                event::VIDEO_RECONFIG | event::PLAYBACK_RESTART => {
+                    take(&mut s, facts);
+                    true
                 }
                 event::FILE_LOADED => {
                     (s.loaded, s.buffering, s.error) = (true, false, None);
                     for c in std::mem::take(&mut *captions.lock().unwrap_or_else(|e| e.into_inner())) {
                         core.command(&c);
                     }
+                    take(&mut s, facts);
                     true
                 }
                 event::END_FILE => {
@@ -368,7 +442,7 @@ impl Mpv {
                     } else {
                         String::new()
                     };
-                    apply(&mut s, name, number, flag, &text)
+                    (s.ours || LASTING.contains(&name)) && apply(&mut s, name, number, flag, &text)
                 },
                 _ => false,
             };
@@ -383,6 +457,14 @@ impl Mpv {
 /// Captions mpv must draw itself.
 fn drawn(codec: &str) -> bool {
     matches!(codec, "ass" | "ssa" | "hdmv_pgs_subtitle" | "dvd_subtitle" | "dvb_subtitle" | "xsub")
+}
+
+fn take(s: &mut State, facts: Vec<(&(&str, i32), Option<String>)>) {
+    for ((name, kind), text) in facts {
+        let text = text.unwrap_or_default();
+        let number = (*kind == format::DOUBLE).then(|| text.parse().ok()).flatten();
+        apply(s, name, number, text == "yes", &text);
+    }
 }
 
 /// Whether the change is worth showing.
@@ -410,6 +492,18 @@ fn apply(s: &mut State, name: &str, number: Option<f64>, flag: bool, text: &str)
             return s.ended != before.1;
         }
         "seekable" => s.seekable = flag,
+        "frame-drop-count" => {
+            s.drawn_late = number.unwrap_or(0.0) as i64;
+            return false;
+        }
+        "decoder-frame-drop-count" => {
+            s.decoded_late = number.unwrap_or(0.0) as i64;
+            return false;
+        }
+        "container-fps" => {
+            s.fps = number.unwrap_or(0.0);
+            return false;
+        }
         "dwidth" => s.width = number.unwrap_or(0.0) as i32,
         "dheight" => s.height = number.unwrap_or(0.0) as i32,
         "track-list" => s.tracks = tracks(text),

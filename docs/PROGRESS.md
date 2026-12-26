@@ -163,3 +163,19 @@ YouTube refused some video addresses for a moment after many test requests; the 
 - `verified` Wheel and keys for volume and seek; small on-top window; clipboard offer, dropped links, command line, `quicktube://`; desktop notifications — *used; a second start handed its `quicktube://` link over and ended (2026-12-27). Dropping a link with a real mouse was not seen: it runs the same code as pasting*
 - `dropped` WhatsApp statuses: they were part of the media library
 - Left out: see `DECISIONS.md`
+
+## Smooth playing, measured on 2026-12-27
+
+1080p at 60 pictures a second; private session, 5 seconds after the start. "Weak" is two processor cores without a graphics
+chip, which also carry the desktop.
+
+| Case | Before | After |
+|---|---|---|
+| AMD Vega, Wayland, 60 and 75 Hz | 60 a second, longest gap 18 ms | the same, decoded pictures stay on the chip |
+| X11; decoding on 4 cores | not measured | 60 a second |
+| 4K, full screen, online | not measured | 60 a second, longest gap 17 ms |
+| Weak | 10 a second | 33 to 37 a second |
+| 130 KB a second (YouTube) | not measured | 480p after 20 s, then without a stop |
+| No network for 34 s | not measured | goes on by itself from the same second |
+| Quality changed to one of the same size | sound with a still thumbnail | picture back after about half a second |
+| VP9 in the built-in browser | stops at the first picture | 60 a second |

@@ -134,6 +134,11 @@ pub struct AppSettings {
     pub playback_speed: f32,
     pub play_history: bool,
     pub resume_playback: bool,
+    /// What this computer turned out to need for smooth video: how much is left out, the highest automatic quality
+    /// (0 = no limit), and until when (Unix seconds) that is believed without trying again.
+    pub easy_level: u8,
+    pub easy_height: i32,
+    pub easy_until: i64,
     pub seek_step_sec: u32,
     pub hold_speed: f32,
     pub video_end_mode: VideoEndMode,
@@ -180,6 +185,9 @@ impl Default for AppSettings {
             playback_speed: 1.0,
             play_history: true,
             resume_playback: true,
+            easy_level: 0,
+            easy_height: 0,
+            easy_until: 0,
             seek_step_sec: 10,
             hold_speed: 2.0,
             video_end_mode: VideoEndMode::RepeatOne,

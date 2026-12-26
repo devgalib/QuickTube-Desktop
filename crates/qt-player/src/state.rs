@@ -47,6 +47,14 @@ pub struct State {
     pub caption: String,
     /// Live streams and some files can't be moved in.
     pub seekable: bool,
+    /// Pictures left out since it was opened, because the window or the decoder was too slow; and how many a second it has.
+    pub drawn_late: i64,
+    pub decoded_late: i64,
+    pub fps: f64,
+    /// Which `load` this is about, whether mpv took it in, and whether it has started it.
+    pub(crate) load: u64,
+    pub(crate) taken: bool,
+    pub(crate) ours: bool,
 }
 
 impl State {

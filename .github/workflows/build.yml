@@ -110,12 +110,12 @@ jobs:
           - { arch: x64, os: macos-15-intel }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
     steps:
       - *checkout
-      - name: Tools
-        run: |
-          rustup toolchain install stable --profile minimal
-          brew install --quiet mpv ffmpeg dylibbundler
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -155,7 +155,17 @@ jobs:
       - name: Version
         run: python scripts/set-version.py $env:NUMBER
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - run: cargo test --workspace --locked
+      - name: ffmpeg for the tests
+        shell: bash
+        run: |
+          read -r _ url sum < <(grep '^ffmpeg ' packaging/windows/parts.txt)
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/ffmpeg.7z" "$url"
+          echo "$sum  $RUNNER_TEMP/ffmpeg.7z" | tr '\\' / | sha256sum -c -
+          7z x -y -bd -o"$RUNNER_TEMP/ffmpeg" "$RUNNER_TEMP/ffmpeg.7z" > /dev/null
+          bin="$(dirname "$(find "$(cygpath -u "$RUNNER_TEMP")/ffmpeg" -name ffmpeg.exe | head -1)")"
+          "$bin/ffmpeg.exe" -hide_banner -version > version.txt && head -1 version.txt && rm version.txt
+          cygpath -w "$bin" >> "$GITHUB_PATH"
+      - run: cargo test --workspace --locked --no-fail-fast
       - name: Release build
         env: *reports
         run: cargo build --release --locked -p qt-app -p qt-browser

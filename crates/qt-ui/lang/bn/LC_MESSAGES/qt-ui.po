@@ -4001,3 +4001,15 @@ msgstr "নাম ছাড়া ব্যবহার ও ক্র্যা�
 
 msgid "Helps to fix what breaks. Never links, titles, searches or file names."
 msgstr "সমস্যা ঠিক করতে সাহায্য করে। লিংক, শিরোনাম, সার্চ বা ফাইলের নাম কখনো পাঠানো হয় না।"
+
+msgid "This quality is too much for this computer"
+msgstr "এই মান এই কম্পিউটারের জন্য বেশি ভারী"
+
+msgid "This quality is too much for the connection"
+msgstr "এই মান ইন্টারনেট সংযোগের জন্য বেশি ভারী"
+
+msgid "Automatic quality"
+msgstr "স্বয়ংক্রিয় মান"
+
+msgid "{}p now, so that it plays smoothly"
+msgstr "এখন {}p, যাতে ভিডিও মসৃণভাবে চলে"

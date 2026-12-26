@@ -6,9 +6,9 @@ mod render;
 mod state;
 
 pub use mpv::{Mpv, library_version};
-pub use render::Renderer;
 #[cfg(feature = "slint")]
 pub use render::picture;
+pub use render::{Display, Renderer};
 pub use state::{Chapter, State, Track, TrackKind};
 
 #[derive(Debug, thiserror::Error)]
@@ -30,6 +30,8 @@ pub struct Media {
     pub audio: Option<String>,
     pub headers: Vec<(String, String)>,
     pub start_ms: i64,
+    /// Start at the key picture before that moment: at once, where the exact one may take seconds on a weak computer.
+    pub rough: bool,
     /// Music, or "listen as audio": the picture isn't even decoded.
     pub sound_only: bool,
     pub paused: bool,

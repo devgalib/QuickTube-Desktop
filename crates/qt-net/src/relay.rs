@@ -18,6 +18,11 @@ pub type Renew = Arc<dyn Fn(String) -> BoxFuture<'static, Option<String>> + Send
 const PIECE: u64 = 256 << 10;
 const LATER_PIECE: u64 = 8 << 20;
 
+/// A connection that gives nothing for this long is given up and asked again.
+const STALLED: Duration = Duration::from_secs(10);
+/// About two minutes without a network; the player waits meanwhile and goes on where it was.
+const TRIES: u32 = 40;
+
 struct Route {
     url: Mutex<String>,
     headers: Headers,
@@ -150,10 +155,24 @@ async fn answer(inner: Arc<Inner>, mut s: TcpStream) -> std::io::Result<()> {
     if method == "HEAD" {
         return Ok(());
     }
-    let (mut at, mut body, mut failures) = (from, first.bytes_stream(), 0);
+    // The next piece is asked for while this one still comes in: on a connection with long ways, waiting for each answer
+    // would cost most of the speed.
+    let ahead = |from: u64, r: &Response| -> Option<(u64, Ahead)> {
+        let next = from + r.content_length()?;
+        if route.renew.is_none() || end.is_none_or(|e| next >= e) {
+            return None;
+        }
+        let (http, route2, to) = (inner.http.clone(), route.clone(), piece(next, end.map(|e| e - 1)));
+        let task = tokio::spawn(async move { fetch(&http, &route2, next, to).await });
+        Some((next, Ahead(task)))
+    };
+    let mut next = if resumable { ahead(from, &first) } else { None };
+    let (mut at, mut body, mut failures) = (from, first.bytes_stream(), 0u32);
     loop {
-        match tokio::time::timeout(Duration::from_secs(30), body.next()).await {
+        match tokio::time::timeout(STALLED, body.next()).await {
             Ok(Some(Ok(b))) => {
+                #[cfg(debug_assertions)]
+                bad_network(b.len()).await;
                 s.write_all(&b).await?;
                 at += b.len() as u64;
                 failures = 0;
@@ -163,17 +182,58 @@ async fn answer(inner: Arc<Inner>, mut s: TcpStream) -> std::io::Result<()> {
             // The next piece.
             Ok(None) if resumable && failures == 0 => {}
             // Cut off: ask for the rest.
-            _ => tokio::time::sleep(Duration::from_millis(400 * failures)).await,
+            _ => {
+                let pause = tokio::time::sleep(Duration::from_millis(400 * u64::from(failures.min(8))));
+                tokio::select! {
+                    () = pause => {}
+                    // Nobody listens any more.
+                    n = async { let mut b = [0u8; 1]; s.read(&mut b).await } => if !matches!(n, Ok(1)) { return Ok(()) },
+                }
+            }
         }
         failures += 1;
-        if !resumable || failures > 5 {
+        if !resumable || failures > TRIES {
             return Ok(());
         }
-        if let Ok(r) = fetch(&inner.http, &route, at, piece(at, end.map(|e| e - 1))).await
+        let ready = match next.take() {
+            Some((from, mut a)) if from == at => (&mut a.0).await.unwrap_or(Err(Error::Http(0))),
+            _ => fetch(&inner.http, &route, at, piece(at, end.map(|e| e - 1))).await,
+        };
+        if let Ok(r) = ready
             && r.status().as_u16() == 206
         {
+            next = ahead(at, &r);
             body = r.bytes_stream();
         }
+    }
+}
+
+/// For trying the app on a bad connection (development builds only): `QT_SLOW=150` lets 150 KB a second through, `QT_CUT=12-24`
+/// nothing at all in those seconds after the start.
+#[cfg(debug_assertions)]
+async fn bad_network(bytes: usize) {
+    use std::sync::LazyLock;
+    static START: LazyLock<std::time::Instant> = LazyLock::new(std::time::Instant::now);
+    static SLOW: LazyLock<Option<u64>> = LazyLock::new(|| std::env::var("QT_SLOW").ok()?.parse().ok());
+    static CUT: LazyLock<Option<(u64, u64)>> = LazyLock::new(|| {
+        let v = std::env::var("QT_CUT").ok()?;
+        let (a, b) = v.split_once('-')?;
+        Some((a.parse().ok()?, b.parse().ok()?))
+    });
+    let now = START.elapsed().as_secs();
+    if let Some((_, b)) = CUT.filter(|(a, b)| (*a..*b).contains(&now)) {
+        tokio::time::sleep(Duration::from_secs(b - now)).await;
+    }
+    if let Some(kb) = *SLOW {
+        tokio::time::sleep(Duration::from_millis(bytes as u64 / kb)).await;
+    }
+}
+
+/// A request already on its way; dropped with whoever wanted it.
+struct Ahead(tokio::task::JoinHandle<Result<Response>>);
+impl Drop for Ahead {
+    fn drop(&mut self) {
+        self.0.abort();
     }
 }
 
@@ -206,6 +266,45 @@ async fn fetch(http: &Http, route: &Route, from: u64, to: Option<u64>) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every answer is cut in the middle, and for a second there is no answer at all.
+    #[tokio::test]
+    async fn goes_on_after_a_bad_connection() {
+        let data: Arc<Vec<u8>> = Arc::new((0..900_000u32).map(|n| (n * 13 / 7) as u8).collect());
+        let l = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+        let port = l.local_addr().unwrap().port();
+        let (mine, start) = (data.clone(), std::time::Instant::now());
+        tokio::spawn(async move {
+            while let Ok((mut s, _)) = l.accept().await {
+                let mut head = Vec::new();
+                while !head.ends_with(b"\r\n\r\n") {
+                    s.read_buf(&mut head).await.unwrap();
+                }
+                if (300..1300).contains(&start.elapsed().as_millis()) {
+                    continue;
+                }
+                let head = String::from_utf8_lossy(&head).to_lowercase();
+                let r = head.lines().find_map(|l| l.strip_prefix("range: bytes=")).unwrap();
+                let (a, b) = r.split_once('-').unwrap();
+                let a: usize = a.parse().unwrap();
+                let b = b.parse().unwrap_or(usize::MAX).min(mine.len() - 1);
+                let h = format!(
+                    "HTTP/1.1 206 OK\r\nContent-Range: bytes {a}-{b}/{}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    mine.len(),
+                    b - a + 1
+                );
+                let _ = s.write_all(h.as_bytes()).await;
+                let _ = s.write_all(&mine[a..=b.min(a + 150_000)]).await;
+                tokio::time::sleep(Duration::from_millis(100)).await;
+            }
+        });
+        let http = Http::new().unwrap();
+        let relay = Relay::start(http.clone()).await.unwrap();
+        let renew: Renew = Arc::new(|_| Box::pin(async { None }));
+        let line = relay.open(&format!("http://127.0.0.1:{port}/a"), &[], Some(renew));
+        let r = http.send(&line.url, &[]).await.unwrap();
+        assert!(r.bytes().await.unwrap()[..] == data[..]);
+    }
 
     /// Serves `data`; "/first" refuses pieces over 1 MiB and everything after 3 MiB, as YouTube's first addresses do.
     async fn site(data: Arc<Vec<u8>>) -> u16 {

@@ -143,7 +143,28 @@ a computer has other ways for these or doesn't need them.
 ## 20. Packages
 
 No AppImage: it would carry libmpv with several hundred libraries, and graphics drivers still come from the system. The
-programs lie in `/usr/lib/quicktube-rs` with a link in `/usr/bin`. The Windows installer is made with NSIS on Linux.
+programs lie in `/usr/lib/quicktube-desktop` with a link in `/usr/bin`. The Windows installer is made with NSIS on Linux.
 ffprobe isn't shipped; the app reads what it needs from ffmpeg. A package needs at least the C library it was built with,
-so the CI builds on Debian 12; one built on Fedora 44 runs only on equally new systems. Update tags start with
-`desktop-rs-v`, so the old app's releases are never offered.
+so the CI builds on Debian 12; one built on Fedora 44 runs only on equally new systems. Releases are tagged `vX.Y.Z`
+in this repository; the earlier app's are in another one.
+
+## 21. Name, releases and reports
+
+The app is QuickTube Desktop; its data folder is still called `QuickTube-rs`, so nobody loses settings or downloads. Every
+push to `main` that changes more than texts makes a release (docs/RELEASING.md). There is no Crashlytics or Analytics
+library for desktop programs, so counts and the place of a crash go to Google Analytics' Measurement Protocol, and only
+when a build has both values (`QT_GA_ID`, `QT_GA_KEY`).
+
+## 22. Smooth video on every computer
+
+- mpv reports a property only when it changes, and a new video with the size of the last one brings no report. So all
+  facts are asked for when a file is open, its picture is set up, and playing begins; events before that belong to the
+  video before and are ignored.
+- While another quality opens, the last picture stays.
+- `smooth.rs` counts pictures left out and waits for the network each second. A slow computer first loses filters nobody
+  sees, then gets a lower automatic quality, remembered for a week; a slow network lowers it until the app is closed.
+  A quality chosen by hand is never changed, only a lower one offered. "Automatic" forgets all of it.
+- Scaling is plain (`bicubic_fast`), and the window's display is handed to mpv, so decoded pictures stay on the graphics
+  chip.
+- Built-in browser on Linux: GStreamer's VP9 and AV1 decoders on the graphics chip stop at the first picture inside
+  WebKitGTK (measured with VP9 on AMD), so they are switched off, and pages are told to prefer H.264.

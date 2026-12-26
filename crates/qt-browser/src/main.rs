@@ -64,10 +64,26 @@ pub fn ready() {
     let _ = writeln!(std::io::stdout(), "{}", qt_bridge::READY);
 }
 
+/// Some decoders that use the graphics chip stop at the first picture inside a web page (seen with VP9 on AMD, GStreamer
+/// 1.28): the sound goes on, the video doesn't. The ones on the processor always work.
+#[cfg(target_os = "linux")]
+#[allow(unsafe_code)]
+fn sound_decoders() {
+    const NAME: &str = "GST_PLUGIN_FEATURE_RANK";
+    let off =
+        ["vavp9dec", "vavp9alphadecodebin", "vulkanvp9dec", "vaav1dec", "vulkanav1dec"].map(|d| format!("{d}:NONE"));
+    // What the user set comes last and wins.
+    let all: Vec<String> = off.into_iter().chain(std::env::var(NAME).ok().filter(|v| !v.is_empty())).collect();
+    // SAFETY: called first thing in `main`, while this is the program's only thread.
+    unsafe { std::env::set_var(NAME, all.join(",")) };
+}
+
 fn main() {
     // Cookies and pages are nobody else's business; the web view's own processes take this over.
     #[cfg(unix)]
     rustix::process::umask(rustix::fs::Mode::from_raw_mode(0o077));
+    #[cfg(target_os = "linux")]
+    sound_decoders();
     let link = std::env::args().nth(1).filter(|l| urls::is_web_link(l));
     let one = match one::first(link.as_deref()) {
         Ok(Some(one)) => one,
