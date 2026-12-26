@@ -27,7 +27,7 @@ while read -r name _ url sum; do
   [ -f "$file" ] || { curl -fsSL --retry 5 --retry-all-errors -o "$file.part" "$url"; mv "$file.part" "$file"; }
   [ "$(sha "$file")" = "$sum" ] || { echo "$file isn't the pinned file; delete it and try again" >&2; exit 1; }
   rm -rf "$work/src/$name"; mkdir "$work/src/$name"
-  tar -xf "$file" -C "$work/src/$name" --strip-components=1
+  tar --no-same-owner -xf "$file" -C "$work/src/$name" --strip-components=1
   for l in COPYING COPYING.LGPLv2.1 COPYING.GPLv2 COPYING.LIB LICENSE LICENSE.TXT LICENSE.GPL LICENSE.LGPL Copyright LICENSE-MIT docs/FTL.TXT; do
     [ ! -f "$work/src/$name/$l" ] || cp "$work/src/$name/$l" "$out/licences/$name-$(basename "${l%.TXT}").txt"
   done
