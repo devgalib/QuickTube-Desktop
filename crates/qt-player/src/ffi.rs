@@ -46,9 +46,12 @@ pub struct Fbo {
 pub mod event {
     pub const NONE: i32 = 0;
     pub const SHUTDOWN: i32 = 1;
+    pub const COMMAND_REPLY: i32 = 5;
     pub const START_FILE: i32 = 6;
     pub const END_FILE: i32 = 7;
     pub const FILE_LOADED: i32 = 8;
+    pub const VIDEO_RECONFIG: i32 = 17;
+    pub const PLAYBACK_RESTART: i32 = 21;
     pub const PROPERTY: i32 = 22;
 }
 pub mod format {

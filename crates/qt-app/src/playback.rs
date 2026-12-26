@@ -58,6 +58,10 @@ struct Now {
     /// None = automatic.
     height: Option<i32>,
     shown_height: i32,
+    /// The same video opens again in another form: its last picture stays until then.
+    switching: bool,
+    /// The captions added by hand: address, name, language.
+    caption: Option<(String, String, String)>,
     language: Option<String>,
     /// Kept open while it plays.
     _lines: Vec<Relayed>,
@@ -104,6 +108,11 @@ pub struct Playback {
     holder: Arc<std::sync::Mutex<Option<keepawake::KeepAwake>>>,
     /// Count, longest gap and longest work, for measuring.
     pub frames_seen: Cell<(u32, Duration, Duration)>,
+    /// When each new picture was drawn; only kept while a test runs.
+    pub rhythm: RefCell<Vec<Instant>>,
+    watch: crate::smooth::Watch,
+    /// What was opened last.
+    last: RefCell<Option<Media>>,
     /// When the window was last painted: Wayland doesn't say that it is minimised, it only stops asking for pictures.
     painted: Cell<Instant>,
     muted: Cell<bool>,
@@ -139,6 +148,9 @@ impl Default for Playback {
             waiting: RefCell::default(),
             holder: Arc::default(),
             frames_seen: Cell::default(),
+            watch: Default::default(),
+            last: RefCell::default(),
+            rhythm: RefCell::default(),
             painted: Cell::new(Instant::now()),
             muted: Cell::new(false),
             sleep: Cell::default(),
@@ -248,6 +260,9 @@ impl Playback {
     pub fn with<R>(&self, f: impl FnOnce(&Mpv) -> R) -> Option<R> {
         self.mpv.borrow().as_ref().map(f)
     }
+    pub fn speed_now(&self) -> f32 {
+        self.speed.get()
+    }
     pub fn position(&self) -> i64 {
         self.with(|m| m.state().position_ms).unwrap_or(0)
     }
@@ -261,6 +276,43 @@ impl Playback {
 }
 
 impl App {
+    /// The same video again from where it is, after something about it changed.
+    pub fn reopen(self: &Rc<Self>) {
+        let Some(s) = self.play.with(|m| m.state()) else { return };
+        if self.play.file().is_none() {
+            return self.open_stream(Some((s.position_ms, s.paused)));
+        }
+        let Some(m) = self.play.last.borrow().clone() else { return };
+        if let Some(n) = self.play.now.borrow_mut().as_mut() {
+            n.switching = s.has_video();
+        }
+        self.load(&Media { start_ms: s.position_ms, paused: s.paused, rough: false, ..m });
+    }
+    /// The heights the playing video comes in, whether one was chosen by hand, and which one is shown.
+    pub fn heights(&self) -> Option<(Vec<i32>, bool, i32)> {
+        let n = self.play.now.borrow();
+        let n = n.as_ref().filter(|n| n.file.is_none() && !n.sound)?;
+        let video = n.options.iter().filter(|o| o.kind == FormatKind::Video && !o.extract_audio && !o.url.is_empty());
+        Some((video.map(|o| o.height).collect(), n.height.is_some(), n.shown_height))
+    }
+    pub fn use_automatic(&self) {
+        if let Some(n) = self.play.now.borrow_mut().as_mut() {
+            n.height = None;
+        }
+    }
+    pub fn painted_ago(&self) -> Duration {
+        self.play.painted.get().elapsed()
+    }
+    pub fn smooth_watch(&self) -> &crate::smooth::Watch {
+        &self.play.watch
+    }
+    /// It played well for a while: a later failure is a new one.
+    pub fn plays_well(&self) {
+        if let Some(n) = self.play.now.borrow_mut().as_mut() {
+            n.retried = false;
+        }
+    }
+
     /// The player starts with the first video, not with the app.
     fn mpv(self: &Rc<Self>) -> Option<Mpv> {
         if let Some(m) = &*self.play.mpv.borrow() {
@@ -400,7 +452,7 @@ impl App {
                     if renderer.is_none() && wanted {
                         let Some(m) = a.play.mpv.borrow().clone() else { return };
                         static WAITS: AtomicBool = AtomicBool::new(false);
-                        let made = qt_player::Renderer::new(&m, get_proc_address, || {
+                        let made = qt_player::Renderer::new(&m, get_proc_address, a.display(), || {
                             if !WAITS.swap(true, Ordering::AcqRel) {
                                 app::on_ui(|a| {
                                     WAITS.store(false, Ordering::Release);
@@ -419,11 +471,15 @@ impl App {
                             }
                         }
                     }
-                    let (w, h) = a.play.size.get();
+                    let (w, h) = a.play.watch.drawn_size(a.play.size.get());
+                    // Between two forms of the same video mpv has nothing but black to draw.
+                    let hold = a.play.now.borrow().as_ref().is_some_and(|n| n.switching)
+                        && a.ui.global::<Player>().get_frame().size().width > 0;
                     if let Some(r) = renderer.as_mut()
+                        && !hold
                         && w > 0
                         && h > 0
-                        && let Some((texture, new)) = r.draw(get_proc_address, w, h)
+                        && let Some((texture, new, fresh)) = r.draw(get_proc_address, w, h)
                     {
                         let (w, h) = (w.clamp(1, 7680), h.clamp(1, 4320));
                         let p = a.ui.global::<Player>();
@@ -431,6 +487,9 @@ impl App {
                             p.set_frame(qt_player::picture(texture, w, h));
                         }
                         a.first_frame();
+                        if fresh && crate::snapshot::scripted() {
+                            a.play.rhythm.borrow_mut().push(Instant::now());
+                        }
                     }
                 }
                 RenderingState::RenderingTeardown => {
@@ -646,6 +705,8 @@ impl App {
             hls: None,
             height: None,
             shown_height: 0,
+            switching: false,
+            caption: None,
             language: None,
             _lines: Vec::new(),
             frames: file.as_ref().filter(|_| !sound).map(|f| f.to_string_lossy().into_owned()),
@@ -769,6 +830,7 @@ impl App {
             paused: false,
             captions,
             caption: first,
+            rough: true,
         };
         self.load(&m);
         self.ui.global::<Player>().set_captions(first.is_some());
@@ -915,8 +977,11 @@ impl App {
             let mut n = self.play.now.borrow_mut();
             let Some(n) = n.as_mut() else { return };
             n.started = true;
+            n.switching = at.is_some() && self.ui.global::<Player>().get_video();
+            let captions: Vec<_> = n.caption.iter().cloned().collect();
+            let caption = self.ui.global::<Player>().get_captions().then_some(0).filter(|_| !captions.is_empty());
             let (start_ms, paused) = at.unwrap_or((n.start_ms, false));
-            let video = if n.sound { None } else { choose(&n.options, n.height.unwrap_or(1080)) };
+            let video = if n.sound { None } else { choose(&n.options, n.height.unwrap_or(self.automatic_height())) };
             let sound = best_sound(&n.options);
             let mut url = video.or(sound).or(n.options.first()).map(|o| (o.url.clone(), o.protocol));
             let mut audio = video.and_then(|v| v.audio_url.clone());
@@ -940,8 +1005,9 @@ impl App {
                     start_ms,
                     sound_only: n.sound,
                     paused,
-                    captions: Vec::new(),
-                    caption: None,
+                    captions,
+                    caption,
+                    rough: at.is_none(),
                 }
             } else {
                 let Some((url, _)) = url else { return };
@@ -979,8 +1045,9 @@ impl App {
                     start_ms,
                     sound_only: n.sound,
                     paused,
-                    captions: Vec::new(),
-                    caption: None,
+                    captions,
+                    caption,
+                    rough: at.is_none(),
                 };
                 n._lines = std::iter::once(main).chain(side).collect();
                 m
@@ -1019,16 +1086,23 @@ impl App {
         }
     }
     fn load_now(self: &Rc<Self>, m: &Media) {
+        *self.play.last.borrow_mut() = Some(m.clone());
+        let easy = self.easy_level();
         self.play.with(|p| {
+            p.ease(easy);
             p.load(m);
             p.speed(self.play.speed.get());
         });
-        self.play.zoom.set((1.0, 0.0, 0.0));
-        self.play.turned.set(0);
-        self.play.with(|p| {
-            p.zoom(1.0, 0.0, 0.0);
-            p.rotate(0);
-        });
+        // Another quality of the same video keeps how it is shown.
+        if !self.play.now.borrow().as_ref().is_some_and(|n| n.switching) {
+            self.play.zoom.set((1.0, 0.0, 0.0));
+            self.play.turned.set(0);
+            self.play.with(|p| {
+                p.zoom(1.0, 0.0, 0.0);
+                p.rotate(0);
+            });
+        }
+        self.watch_smoothness();
         self.player_buttons();
     }
 
@@ -1065,6 +1139,22 @@ impl App {
         if !s.active {
             return;
         }
+        let switching = {
+            let mut n = self.play.now.borrow_mut();
+            let Some(n) = n.as_mut() else { return };
+            // The new form has a picture, or turned out to have none.
+            if n.switching
+                && (s.error.is_some()
+                    || s.loaded
+                        && (s.has_video()
+                            || s.ended
+                            || s.position_ms > 0 && !s.buffering && s.tracks_of(TrackKind::Video).next().is_none()))
+            {
+                n.switching = false;
+                self.ui.window().request_redraw();
+            }
+            n.switching
+        };
         if let Some(e) = &s.error {
             let (again, file) = {
                 let mut n = self.play.now.borrow_mut();
@@ -1102,7 +1192,7 @@ impl App {
         if s.duration_ms > 0 && !live {
             p.set_length(format::duration(s.duration_ms / 1000).into());
         }
-        p.set_video(s.loaded && s.has_video() && !sound);
+        p.set_video((switching || s.loaded && s.has_video()) && !sound);
         p.set_caption(s.caption.as_str().into());
         if !s.loaded {
             return;
@@ -1143,6 +1233,9 @@ impl App {
             n.ended = s.ended;
             now
         };
+        if ended_now && self.cut_short(&s) {
+            return;
+        }
         if ended_now {
             self.save_place(true);
             self.video_ended();
@@ -1449,6 +1542,7 @@ impl App {
             // A part chosen by hand is shown, not skipped.
             n.skipped = n.skips.iter().position(|s| ms >= s.start_ms && ms < s.end_ms);
         }
+        self.play.watch.disturbed();
         self.play.with(|m| {
             // At its end the player stands still; going back means watching again.
             let ended = m.state().ended;
@@ -1726,6 +1820,9 @@ impl App {
     }
     fn add_caption(&self, url: &str, label: &str, lang: &str) {
         self.play.with(|m| m.add_caption(url, label, lang));
+        if let Some(n) = self.play.now.borrow_mut().as_mut() {
+            n.caption = Some((url.into(), label.into(), lang.into()));
+        }
         self.ui.global::<Player>().set_captions(true);
         self.player_note(t!("Captions: {}", label));
     }
@@ -1789,6 +1886,9 @@ impl App {
             move |a: &Rc<App>| {
                 if let Some(n) = a.play.now.borrow_mut().as_mut() {
                     n.height = h;
+                }
+                if h.is_none() {
+                    a.try_everything();
                 }
                 let s = a.play.with(|m| m.state()).unwrap_or_default();
                 a.open_stream(Some((s.position_ms, s.paused)));
@@ -2194,6 +2294,26 @@ impl App {
         if ok.is_ok() {
             *self.play.media.borrow_mut() = Some(c);
         }
+    }
+    /// The window's connection to a Linux desktop.
+    #[cfg(target_os = "linux")]
+    fn display(&self) -> qt_player::Display {
+        use slint::winit_030::{
+            WinitWindowAccessor,
+            winit::raw_window_handle::{HasDisplayHandle, RawDisplayHandle},
+        };
+        let of = self.ui.window().with_winit_window(|w| match w.display_handle().map(|h| h.as_raw()) {
+            Ok(RawDisplayHandle::Wayland(h)) => qt_player::Display::Wayland(h.display.as_ptr()),
+            Ok(RawDisplayHandle::Xlib(h)) => {
+                qt_player::Display::X11(h.display.map_or(std::ptr::null_mut(), |p| p.as_ptr()))
+            }
+            _ => qt_player::Display::Other,
+        });
+        of.unwrap_or(qt_player::Display::Other)
+    }
+    #[cfg(not(target_os = "linux"))]
+    fn display(&self) -> qt_player::Display {
+        qt_player::Display::Other
     }
     #[cfg(windows)]
     fn window_handle(&self) -> Option<*mut std::ffi::c_void> {

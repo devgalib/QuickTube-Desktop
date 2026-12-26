@@ -51,6 +51,18 @@ fn next(steps: Vec<String>, i: usize, tries: u32) {
                 let mut n = || w.next().and_then(|n| n.parse().ok()).unwrap_or(300.0);
                 a.ui.global::<crate::ui::Player>().invoke_menu(name.into(), n(), n());
             }
+            // `pick 720p`: the line of the open menu that starts with it.
+            "pick" => {
+                use slint::Model;
+                let p = a.ui.global::<crate::ui::Popup>();
+                match p.get_items().iter().position(|i| i.text.starts_with(arg)) {
+                    Some(n) => {
+                        p.set_open(false);
+                        p.invoke_chosen(n as i32);
+                    }
+                    None => println!("never in the menu: {arg}"),
+                }
+            }
             // `dl delete 7`: a button of the downloads page.
             "dl" => {
                 let (what, id) = arg.split_once(' ').unwrap_or((arg, "*"));
@@ -128,4 +140,10 @@ fn shot(a: &Rc<App>, path: &str) {
         }
         Err(e) => eprintln!("snapshot: {e}"),
     }
+}
+
+/// Whether a script drives the app.
+pub fn scripted() -> bool {
+    static YES: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var_os("QT_STEPS").is_some());
+    *YES
 }

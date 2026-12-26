@@ -7,7 +7,8 @@ version="$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Car
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "no usable version in Cargo.toml: '$version'" >&2; exit 1; }
 # Packages made twice from the same commit are the same.
 export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct 2>/dev/null || date +%s)}"
-day="$(date -u -d "@$SOURCE_DATE_EPOCH" +%F)"
+# GNU first, then the one macOS has.
+day="$(date -u -d "@$SOURCE_DATE_EPOCH" +%F 2>/dev/null || date -u -r "$SOURCE_DATE_EPOCH" +%F)"
 dist="${DIST:-dist}"
 mkdir -p "$dist"
 need() { for t in "$@"; do command -v "$t" > /dev/null || { echo "missing tool: $t" >&2; exit 1; }; done; }

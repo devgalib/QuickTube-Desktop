@@ -34,6 +34,14 @@ fn with_loader<R>(l: Loader<'_>, f: impl FnOnce() -> R) -> R {
     f()
 }
 
+/// The connection a Linux desktop gave the window; it must outlive the `Renderer`.
+#[derive(Clone, Copy)]
+pub enum Display {
+    X11(*mut c_void),
+    Wayland(*mut c_void),
+    Other,
+}
+
 struct Target {
     texture: glow::Texture,
     buffer: glow::Framebuffer,
@@ -58,14 +66,26 @@ extern "C" fn woken(p: *mut c_void) {
 
 impl Renderer {
     /// `wake` is called, on any thread, when a new picture waits.
-    pub fn new(player: &Mpv, loader: Loader<'_>, wake: impl Fn() + Send + Sync + 'static) -> Result<Self> {
+    /// `display`: the window's connection to the desktop, so pictures decoded by the graphics chip can stay on it.
+    pub fn new(
+        player: &Mpv,
+        loader: Loader<'_>,
+        display: Display,
+        wake: impl Fn() + Send + Sync + 'static,
+    ) -> Result<Self> {
         let core = player.core.clone();
         // SAFETY: the caller's loader finds the current context's functions.
         let gl = unsafe { glow::Context::from_loader_function_cstr(|n| loader(n)) };
         let mut init = GlInit { get: find, ctx: std::ptr::null_mut() };
+        let (kind, data) = match display {
+            Display::X11(p) if !p.is_null() => (8, p),
+            Display::Wayland(p) if !p.is_null() => (9, p),
+            _ => (0, std::ptr::null_mut()),
+        };
         let mut params = [
             Param { kind: 1, data: c"opengl".as_ptr().cast_mut().cast() },
             Param { kind: 2, data: (&raw mut init).cast() },
+            Param { kind, data },
             Param { kind: 0, data: std::ptr::null_mut() },
         ];
         let mut ctx: Handle = std::ptr::null_mut();
@@ -83,8 +103,9 @@ impl Renderer {
         Ok(Self { core, ctx, gl, target: None, _wake: wake })
     }
 
-    /// Draws the newest picture when there is one, or when the size changed. The texture's number and whether it is new.
-    pub fn draw(&mut self, loader: Loader<'_>, w: u32, h: u32) -> Option<(std::num::NonZeroU32, bool)> {
+    /// Draws the newest picture when there is one, or when the size changed. The texture's number,
+    /// whether it is a new one and whether it holds a new picture.
+    pub fn draw(&mut self, loader: Loader<'_>, w: u32, h: u32) -> Option<(std::num::NonZeroU32, bool, bool)> {
         let (w, h) = (w.clamp(1, 7680), h.clamp(1, 4320));
         // SAFETY: a live render context on its own thread.
         let fresh = unsafe { (self.core.lib.render_context_update)(self.ctx) } & 1 != 0;
@@ -113,7 +134,7 @@ impl Renderer {
             // SAFETY: gives the window back its own frame buffer.
             unsafe { self.gl.bind_framebuffer(glow::FRAMEBUFFER, None) };
         }
-        Some((t.texture.0, resized))
+        Some((t.texture.0, resized, fresh))
     }
 
     fn make(&self, w: u32, h: u32) -> Option<Target> {

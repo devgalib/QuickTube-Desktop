@@ -155,7 +155,15 @@ jobs:
       - name: Version
         run: python scripts/set-version.py $env:NUMBER
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - run: cargo test --workspace --locked
+      - name: ffmpeg for the tests
+        shell: bash
+        run: |
+          read -r _ url sum < <(grep '^ffmpeg ' packaging/windows/parts.txt)
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/ffmpeg.7z" "$url"
+          echo "$sum  $RUNNER_TEMP/ffmpeg.7z" | tr '\\' / | sha256sum -c -
+          7z x -y -bd -o"$RUNNER_TEMP/ffmpeg" "$RUNNER_TEMP/ffmpeg.7z" > /dev/null
+          dirname "$(find "$RUNNER_TEMP/ffmpeg" -name ffmpeg.exe | head -1)" | xargs -0 cygpath -w >> "$GITHUB_PATH"
+      - run: cargo test --workspace --locked --no-fail-fast
       - name: Release build
         env: *reports
         run: cargo build --release --locked -p qt-app -p qt-browser

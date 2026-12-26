@@ -30,7 +30,12 @@ impl Input {
     /// Only these seconds.
     fn cut(mut self, part: Option<(f64, f64)>) -> Self {
         if let Some((from, to)) = part {
-            self.args.splice(0..0, ["-ss".into(), format!("{from:.3}"), "-to".into(), format!("{to:.3}")]);
+            self.args.splice(0..0, ["-to".into(), format!("{to:.3}")]);
+            // The first picture of a stream lies a little after its start; looking for the start would skip to the
+            // key picture after it and lose up to a few seconds.
+            if from > 0.15 {
+                self.args.splice(0..0, ["-ss".into(), format!("{from:.3}")]);
+            }
         }
         self
     }

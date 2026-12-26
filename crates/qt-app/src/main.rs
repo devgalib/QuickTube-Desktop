@@ -15,6 +15,7 @@ mod popups;
 mod settings;
 mod sheet;
 mod single;
+mod smooth;
 mod snapshot;
 mod system;
 mod text;

@@ -94,3 +94,26 @@ fn a_file_that_cannot_be_played_says_so() {
     let s = until(&p, "loaded", |s| s.loaded);
     assert!(s.paused && s.error.is_none() && !s.has_video());
 }
+
+/// mpv reports only what changes; the second of two videos alike once stayed without its picture.
+#[test]
+fn the_same_video_opened_again_has_its_picture() {
+    let Some(p) = player() else { return };
+    let v = sample();
+    let m = |start_ms| Media { url: v.to_str().unwrap().into(), start_ms, ..Default::default() };
+    p.load(&m(0));
+    until(&p, "playing", |s| s.playing() && s.has_video());
+    for n in 1..6 {
+        p.load(&m(n * 1000));
+        assert!(!p.state().has_video());
+        let s = until(&p, "playing again", |s| s.playing() && s.has_video() && s.position_ms > n * 1000);
+        assert!(s.duration_ms > 9000 && s.tracks.len() == 1 && s.fps > 20.0, "{s:?}");
+    }
+    // Two at once: only the last one counts, and nothing of the first is taken for an error.
+    for _ in 0..5 {
+        p.load(&Media { url: "/nowhere/at/all.mp4".into(), ..Default::default() });
+        p.load(&m(2000));
+        let s = until(&p, "playing the last one", |s| s.playing() && s.has_video());
+        assert_eq!((s.error, s.width), (None, 320));
+    }
+}
