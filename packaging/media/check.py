@@ -3,7 +3,7 @@
 made by FULL, a complete ffmpeg with x264, VP9, AV1 encoders and ffprobe beside it. PLAY is packaging/media/play.c,
 compiled: it plays every kind of video through the player library in MEDIA. The arguments are the app's own (finish.rs,
 pictures.rs, playback.rs, video.rs)."""
-import contextlib, http.server, json, os, pathlib, re, subprocess, sys, tempfile, threading
+import base64, contextlib, http.server, json, os, pathlib, re, subprocess, sys, tempfile, threading
 
 exe = ".exe" if os.name == "nt" else ""
 paths = [pathlib.Path(p).resolve() for p in sys.argv[1:] if not p.startswith("--")]
@@ -72,7 +72,7 @@ for file, how in {
     "flash.flv": [*picture, *tone, "-c:v", "flv", "-c:a", "libmp3lame", "-ar", "44100"],
     "aac.m4a": [*tone, "-c:a", "aac"],
     "opus.webm": [*tone, "-c:a", "libopus"],
-    "vorbis.ogg": [*tone, "-c:a", "libvorbis"],
+    "vorbis.ogg": [*tone, *(["-c:a", "libvorbis"] if " libvorbis " in encoders else ["-c:a", "vorbis", "-strict", "-2", "-ac", "2"])],
     "mp3.mp3": [*tone, "-c:a", "libmp3lame"],
     "flac.flac": [*tone, "-c:a", "flac"],
     "ac3.mkv": [*tone, "-c:a", "ac3"],
@@ -82,8 +82,10 @@ for file, how in {
     run(big, *how, file, quiet=False)
 for n, (c, s) in enumerate([("red", "300x500"), ("green", "300x500"), ("blue", "300x500")]):
     run(big, "-f", "lavfi", "-i", f"color=c={c}:s={s}", "-frames:v", "1", f"{n}.jpg", quiet=False)
-for f in ("png", "webp", "gif", "bmp"):
-    run(big, "-f", "lavfi", "-i", "testsrc2=s=200x100", "-frames:v", "1", *(["-c:v", "libwebp"] if f == "webp" else []), f"still.{f}", quiet=False)
+for f in ("png", "gif", "bmp"):
+    run(big, "-f", "lavfi", "-i", "testsrc2=s=200x100", "-frames:v", "1", f"still.{f}", quiet=False)
+# Not every complete ffmpeg writes these.
+pathlib.Path("still.webp").write_bytes(base64.b64decode("UklGRoYAAABXRUJQVlA4IHoAAACQCACdASrIAGQAPpFIoUylpCMiIGgAsBIJaW7hdgEHHAfgAAA7odVSbJiHVUmyYh1VJsmIdVSbJiHVUmyYh1VJsmIdVSbJiHVUmyYWAAD+/vDX//9ZX8yv5lf75H//xu3GG++vS+YUuEwVvv4au5LxlIFyyKQvggAAAA=="))
 pathlib.Path("c.srt").write_text("1\n00:00:01,000 --> 00:00:03,000\nHello – হ্যালো\n\n2\n00:00:04,000 --> 00:00:05,000\nBye\n", "utf-8")
 pathlib.Path("list.txt").write_text("ffconcat version 1.0\n" + "".join(f"file '{n}.jpg'\nduration 2.000\n" for n in (0, 1, 2, 2)))
 run(big, "-i", "h264.mp4", "-i", "aac.m4a", "-c", "copy", "va.mp4", quiet=False)
@@ -231,6 +233,12 @@ if player:
             films[f"p-{name}-{sort}.mkv"] = (name, sort)
     films[f"{base}/va.mp4"] = ("h264", "aac")
     films[f"{base}/ts.m3u8"] = ("h264", "aac")
+    secure = "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
+    if "--offline" not in sys.argv:
+        if subprocess.run(["curl", "-fsS", "-o", os.devnull, secure]).returncode:
+            print("note: the film for HTTPS isn't there, not played")
+        else:
+            films[secure] = ("h264", "aac")
     for how in ("null", "gl"):
         for f, (v, a) in films.items():
             r = subprocess.run([str(player), lib, how, f, v, a], capture_output=True, stdin=subprocess.DEVNULL)

@@ -139,11 +139,10 @@ jobs:
           brew install nasm pkgconf
           packaging/media/build.sh macos .dev/media/macos
       - name: Try them
+        run: packaging/media/check.sh .dev/media/macos
+      - name: Tests of downloads and playing
         run: |
-          brew install ffmpeg
-          cc -o play packaging/media/play.c -framework OpenGL
-          python3 packaging/media/check.py .dev/media/macos "$(brew --prefix)/bin" ./play
-          # The app's own tests of downloads and playing, with our ffmpeg doing the app's part.
+          # Our ffmpeg does the app's part; the one on the path makes and checks the files.
           mkdir -p target/debug/deps/tools
           cp .dev/media/macos/*.dylib target/debug/deps/
           cp .dev/media/macos/*.dylib .dev/media/macos/ffmpeg target/debug/deps/tools/
@@ -212,7 +211,7 @@ jobs:
       - name: Try the player library and ffmpeg
         shell: bash
         run: |
-          packaging/media/check-windows.sh media
+          packaging/media/check.sh media
           # In the tests, too, ours does the app's part.
           mkdir -p target/debug/deps/tools
           cp media/*.dll target/debug/deps/

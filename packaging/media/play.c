@@ -1,6 +1,7 @@
 // play LIBRARY gl|null FILE [PICTURE SOUND]: loads the player library as the app does and plays a file or address to its
 // end. PICTURE and SOUND are the codecs expected. With "gl" every picture is drawn through OpenGL, as in the app, and the
-// middle one must not be blank. Ends with 1 after any error.   Windows: cc play.c -lopengl32 -lgdi32 -luser32
+// middle one must not be blank; decoding on the graphics card is tried first, and where there is none it has to go on
+// without. With "null" any message of an error is a failure.   Windows: cc play.c -lopengl32 -lgdi32 -luser32
 //   macOS: cc play.c -framework OpenGL   anything else: only "null".
 #include <stdint.h>
 #include <stdio.h>
@@ -84,7 +85,7 @@ int main(int n, char **a) {
   if (api >> 16 != 2) { fprintf(stderr, "client API %lu\n", api >> 16); return 1; }
   int gl = !strcmp(a[2], "gl"), bad = 0, w = 320, h = 180, shown = 0, seen = 0;
   void *m = create(), *r = 0;
-  const char *o[][2] = {{"config", "no"}, {"terminal", "no"}, {"vo", gl ? "libmpv" : "null"}, {"ao", "null"}, {"hwdec", "auto-safe"},
+  const char *o[][2] = {{"config", "no"}, {"terminal", "no"}, {"vo", gl ? "libmpv" : "null"}, {"ao", "null"}, {"hwdec", gl ? "auto-safe" : "no"},
     {"tls-verify", "yes"}, {"network-timeout", "30"}, {"af", "@eq:lavfi=[equalizer=f=60:t=o:w=1:g=3.0]"}};
   for (unsigned i = 0; i < sizeof o / sizeof *o; i++)
     if (set_option_string(m, o[i][0], o[i][1]) < 0) { fprintf(stderr, "option %s refused\n", o[i][0]); return 1; }
@@ -123,7 +124,7 @@ int main(int n, char **a) {
     if (e->id == 2) {
       Log *x = e->data;
       fprintf(stderr, "[%s] %s: %s", x->level, x->prefix, x->text);
-      if (!strcmp(x->level, "error") || !strcmp(x->level, "fatal")) bad = 1;
+      if (!gl && (!strcmp(x->level, "error") || !strcmp(x->level, "fatal"))) bad = 1;
     } else if (e->id == 7) {
       End *x = e->data;
       done = 1;

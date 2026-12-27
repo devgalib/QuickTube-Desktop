@@ -41,10 +41,7 @@ jobs:
           path: .dev/media/macos
           if-no-files-found: error
       - name: Every kind of work
-        run: |
-          brew install ffmpeg
-          cc -o play packaging/media/play.c -framework OpenGL
-          python3 packaging/media/check.py .dev/media/macos "$(brew --prefix)/bin" ./play
+        run: packaging/media/check.sh .dev/media/macos
 
   windows-build:
     name: Windows
@@ -83,4 +80,4 @@ jobs:
           path: media
       - name: Every kind of work
         shell: bash
-        run: packaging/media/check-windows.sh media
+        run: packaging/media/check.sh media
