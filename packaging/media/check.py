@@ -3,7 +3,7 @@
 made by FULL, a complete ffmpeg with x264, VP9, AV1 encoders and ffprobe beside it. PLAY is packaging/media/play.c,
 compiled: it plays every kind of video through the player library in MEDIA. The arguments are the app's own (finish.rs,
 pictures.rs, playback.rs, video.rs)."""
-import functools, http.server, json, os, pathlib, subprocess, sys, tempfile, threading
+import contextlib, http.server, json, os, pathlib, re, subprocess, sys, tempfile, threading
 
 exe = ".exe" if os.name == "nt" else ""
 paths = [pathlib.Path(p).resolve() for p in sys.argv[1:] if not p.startswith("--")]
@@ -16,7 +16,7 @@ count, failed = 0, []
 
 
 def run(program, *args, quiet=True):
-    r = subprocess.run([program, "-hide_banner", "-nostdin", "-y", "-loglevel", "error", *args], capture_output=True)
+    r = subprocess.run([program, "-hide_banner", "-nostdin", "-y", "-loglevel", "error", *args], capture_output=True, stdin=subprocess.DEVNULL)
     text = r.stderr.decode(errors="replace").strip()
     if r.returncode or quiet and text:
         raise AssertionError(f"exit {r.returncode}: {text[-600:]}")
@@ -24,7 +24,7 @@ def run(program, *args, quiet=True):
 
 
 def facts(file):
-    r = subprocess.run([probe, "-v", "error", "-show_streams", "-show_format", "-of", "json", file], capture_output=True)
+    r = subprocess.run([probe, "-v", "error", "-show_streams", "-show_format", "-of", "json", file], capture_output=True, stdin=subprocess.DEVNULL)
     d = json.loads(r.stdout)
     if r.returncode or r.stderr:
         raise AssertionError(r.stderr.decode(errors="replace"))
@@ -131,12 +131,35 @@ job("cut a file", "h264 aac", 3, "-ss", "2.000", "-to", "5.000", "-i", "h264.mp4
     "-avoid_negative_ts", "make_zero", *fast, out="cut.mp4")
 
 
-class Quiet(http.server.SimpleHTTPRequestHandler):
+class Site(http.server.BaseHTTPRequestHandler):
+    """Sends files, or the parts of them asked for, as real sites do."""
+
+    protocol_version = "HTTP/1.1"
+
+    def do_GET(self):
+        file = pathlib.Path(tmp.name, os.path.basename(self.path))
+        if not file.is_file():
+            return self.send_error(404)
+        data = file.read_bytes()
+        asked = re.fullmatch(r"bytes=(\d+)-(\d*)", self.headers.get("Range", ""))
+        first, last = (int(asked[1]), min(int(asked[2] or len(data)), len(data) - 1)) if asked else (0, len(data) - 1)
+        if first > last:
+            return self.send_error(416)
+        self.send_response(206 if asked else 200)
+        if asked:
+            self.send_header("Content-Range", f"bytes {first}-{last}/{len(data)}")
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(last - first + 1))
+        self.end_headers()
+        with contextlib.suppress(OSError):
+            self.wfile.write(data[first : last + 1])
+
     def log_message(self, *_):
         pass
 
 
-web = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=tmp.name))
+web = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Site)
+web.daemon_threads = True
 threading.Thread(target=web.serve_forever, daemon=True).start()
 base = f"http://127.0.0.1:{web.server_port}"
 job("cut over HTTP", "h264 aac", 3, "-ss", "2.000", "-to", "5.000", "-i", f"{base}/va.mp4", "-map", "0:v:0", "-map", "0:a:0?", "-c", "copy",
@@ -182,13 +205,13 @@ for src in ("h264.mp4", "hevc.mp4", "vp9.webm", "vp8.webm", "av1.mp4", "av1ten.m
 b = run(mine, "-ss", "3.00", "-i", f"{base}/va.mp4", "-map", "0:v:0", "-an", "-frames:v", "1", "-vf", "scale=320:-2", "-q:v", "5", "-f", "mjpeg", "pipe:1")
 ok("picture at a moment, over HTTP", b[:2] == b"\xff\xd8" and len(b) > 200, f"{len(b)} bytes")
 # How the app reads what a file holds, and the version
-r = subprocess.run([mine, "-hide_banner", "-i", "va.mp4"], capture_output=True).stderr.decode()
+r = subprocess.run([mine, "-hide_banner", "-i", "va.mp4"], capture_output=True, stdin=subprocess.DEVNULL).stderr.decode()
 ok("description", "Duration: 00:00:06" in r and "Video: h264" in r and "320x180" in r and "Audio: aac" in r)
-r = subprocess.run([mine, "-version"], capture_output=True).stdout.decode()
+r = subprocess.run([mine, "-version"], capture_output=True, stdin=subprocess.DEVNULL).stdout.decode()
 ok("version", r.startswith("ffmpeg version ") and r.split()[2][0].isdigit(), r.splitlines()[0])
 # Secure addresses, with the system's own certificates; needs the internet
 if "--offline" not in sys.argv:
-    page = lambda u: subprocess.run([mine, "-hide_banner", "-loglevel", "error", "-tls_verify", "1", "-i", u], capture_output=True).stderr.decode()
+    page = lambda u: subprocess.run([mine, "-hide_banner", "-loglevel", "error", "-tls_verify", "1", "-i", u], capture_output=True, stdin=subprocess.DEVNULL).stderr.decode()
     t = page("https://github.com/robots.txt")
     ok("HTTPS", "Invalid data" in t, t.strip().splitlines()[-1:] )
     t = page("https://expired.badssl.com/")
@@ -206,7 +229,7 @@ if player:
     films[f"{base}/ts.m3u8"] = ("h264", "aac")
     for how in ("null", "gl"):
         for f, (v, a) in films.items():
-            r = subprocess.run([str(player), lib, how, f, v, a], capture_output=True)
+            r = subprocess.run([str(player), lib, how, f, v, a], capture_output=True, stdin=subprocess.DEVNULL)
             if r.returncode == 3:
                 print(f"note: {r.stderr.decode().strip()}, nothing drawn")
                 if "--need-gl" in sys.argv:
