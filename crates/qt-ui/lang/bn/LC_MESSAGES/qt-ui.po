@@ -4027,3 +4027,19 @@ msgstr "সবসময় {}p"
 #: choices.rs
 msgid "Medium files"
 msgstr "মাঝারি ফাইল"
+
+#: settings.rs
+msgid "Repair"
+msgstr "ঠিক করুন"
+
+#: settings.rs
+msgid "Videos can't play. Click Repair, then install the file it downloads."
+msgstr "ভিডিও চলবে না। “ঠিক করুন” চাপুন, তারপর যে ফাইলটি নামবে সেটি ইনস্টল করুন।"
+
+#: settings.rs
+msgid "Missing. HD videos, MP3 and cutting need it. Click Repair, then install the file it downloads."
+msgstr "নেই। HD ভিডিও, MP3 ও কাটার জন্য এটি লাগে। “ঠিক করুন” চাপুন, তারপর যে ফাইলটি নামবে সেটি ইনস্টল করুন।"
+
+#: playback.rs
+msgid "A part of the app is missing, so videos can't play."
+msgstr "অ্যাপের একটি অংশ নেই, তাই ভিডিও চলছে না।"

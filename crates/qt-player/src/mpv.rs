@@ -58,12 +58,12 @@ pub struct Mpv {
     captions: Arc<Mutex<Vec<[String; 5]>>>,
 }
 
-/// "2.5" when the library is there.
-pub fn library_version() -> Option<String> {
-    let l = ffi::lib().ok()?;
+/// "2.5" when the library is there and loads.
+pub fn library_version() -> Result<String> {
+    let l = ffi::lib()?;
     // SAFETY: takes nothing and only returns a number.
     let v = unsafe { (l.client_api_version)() };
-    Some(format!("{}.{}", v >> 16, v & 0xffff))
+    Ok(format!("{}.{}", v >> 16, v & 0xffff))
 }
 
 fn c(s: &str) -> CString {

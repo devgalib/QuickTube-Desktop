@@ -15,6 +15,9 @@ use std::rc::Rc;
 
 /// Where new versions of this program are published.
 const RELEASES: &str = "https://api.github.com/repos/devgalib/QuickTube-Desktop/releases?per_page=30";
+const DOWNLOADS: &str = "https://github.com/devgalib/QuickTube-Desktop/releases/latest";
+const REPAIR: &str =
+    "https://github.com/devgalib/QuickTube-Desktop/releases/latest/download/QuickTube-Desktop-Windows-x64-Setup.exe";
 const TAG: &str = "v";
 const SECTIONS: [&str; 10] =
     ["Appearance", "Downloads", "Player", "Captions", "Equalizer", "General", "Storage", "Backup", "Tools", "About"];
@@ -48,6 +51,8 @@ struct Tools {
     ffmpeg: Option<String>,
     js: Option<String>,
     player: Option<String>,
+    /// Why the player library can't be used.
+    player_error: Option<String>,
 }
 
 fn country(code: &str) -> String {
@@ -111,6 +116,34 @@ impl Rows {
         s.value = value.into();
         s
     }
+    /// Linux gets these parts from the system; elsewhere they come with the app, so the app's own file brings them back.
+    fn part_missing(&mut self, title: String, hint: String) {
+        if cfg!(target_os = "linux") {
+            self.put("info", "", title, hint).bad = true;
+        } else {
+            self.button("repair", title, hint, t!("Repair")).bad = true;
+        }
+    }
+}
+
+fn no_player(x: &Tools) -> String {
+    if cfg!(target_os = "linux") {
+        return t!("Missing. Install “mpv-libs” (Fedora) or “libmpv2” (Debian, Ubuntu).");
+    }
+    let text = t!("Videos can't play. Click Repair, then install the file it downloads.");
+    x.player_error.as_ref().map_or(text.clone(), |e| format!("{text}  ·  {e}"))
+}
+fn no_ffmpeg() -> String {
+    if cfg!(target_os = "linux") {
+        t!("Missing. HD videos, MP3 and cutting need it: install “ffmpeg”.")
+    } else {
+        t!("Missing. HD videos, MP3 and cutting need it. Click Repair, then install the file it downloads.")
+    }
+}
+
+/// Opens the whole app's file for this computer; installing it over this one keeps everything of the user's.
+pub fn repair() {
+    crate::system::open_web(if cfg!(windows) { REPAIR } else { DOWNLOADS });
 }
 
 impl App {
@@ -206,12 +239,17 @@ impl App {
             async move {
                 let js = tokio::task::spawn_blocking(qt_extract::ytdlp::js_runtime);
                 let player = tokio::task::spawn_blocking(qt_player::library_version);
+                let player = player.await.map_err(|e| e.to_string()).and_then(|r| r.map_err(|e| e.to_string()));
+                if let Err(e) = &player {
+                    log::warn!("no player: {e}");
+                }
                 Tools {
                     looked: true,
                     ytdlp: y.version().await,
                     ffmpeg: qt_download::ffmpeg::version().await,
                     js: js.await.ok().flatten(),
-                    player: player.await.ok().flatten(),
+                    player_error: player.as_ref().err().cloned(),
+                    player: player.ok(),
                 }
             },
             |a, t| {
@@ -456,18 +494,18 @@ impl App {
                     None if !x.looked => (wait(), false),
                     None => (missing, true),
                 };
-                let (h, bad) = version(
-                    &x.player,
-                    t!("plays videos and music"),
-                    t!("Missing. Install “mpv-libs” (Fedora) or “libmpv2” (Debian, Ubuntu)."),
-                );
-                r.put("info", "", t!("Player (libmpv)"), h).bad = bad;
-                let (h, bad) = version(
-                    &x.ffmpeg,
-                    t!("joins, converts and cuts files"),
-                    t!("Missing. HD videos, MP3 and cutting need it: install “ffmpeg”."),
-                );
-                r.put("info", "", "ffmpeg".into(), h).bad = bad;
+                let (h, bad) = version(&x.player, t!("plays videos and music"), String::new());
+                if bad {
+                    r.part_missing(t!("Player (libmpv)"), no_player(&x));
+                } else {
+                    r.put("info", "", t!("Player (libmpv)"), h);
+                }
+                let (h, bad) = version(&x.ffmpeg, t!("joins, converts and cuts files"), String::new());
+                if bad {
+                    r.part_missing("ffmpeg".into(), no_ffmpeg());
+                } else {
+                    r.put("info", "", "ffmpeg".into(), h);
+                }
                 let (h, _) =
                     version(&x.ytdlp, t!("knows more than a thousand sites"), t!("Fetched when it is first needed"));
                 r.button("ytdlp", "yt-dlp".into(), h, if x.ytdlp.is_some() { t!("Update") } else { t!("Get it") })
@@ -806,6 +844,7 @@ impl App {
                 let y = self.links.ytdlp.clone();
                 self.task(async move { y.update().await }, |a, r| a.tool_came(r.map(|v| t!("yt-dlp {} is ready", v))));
             }
+            "repair" => repair(),
             "js" => {
                 self.busy(Some("js"));
                 let y = self.links.ytdlp.clone();
@@ -1046,17 +1085,10 @@ impl App {
         // Only what is missing is worth a line here.
         let x = self.setup.tools.borrow().clone();
         if x.looked && x.player.is_none() {
-            r.put(
-                "info",
-                "",
-                t!("Player (libmpv)"),
-                t!("Missing. Install “mpv-libs” (Fedora) or “libmpv2” (Debian, Ubuntu)."),
-            )
-            .bad = true;
+            r.part_missing(t!("Player (libmpv)"), no_player(&x));
         }
         if x.looked && x.ffmpeg.is_none() {
-            r.put("info", "", "ffmpeg".into(), t!("Missing. HD videos, MP3 and cutting need it: install “ffmpeg”."))
-                .bad = true;
+            r.part_missing("ffmpeg".into(), no_ffmpeg());
         }
         self.put_rows(r.list.into_iter().map(|x| x.1).collect());
     }

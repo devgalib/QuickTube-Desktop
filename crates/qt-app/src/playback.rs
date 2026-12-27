@@ -848,8 +848,19 @@ impl App {
         if self.mpv().is_none() {
             let why = self.play.failed.borrow().clone().unwrap_or_default();
             log::warn!("no player: {why}");
-            return self
-                .play_error(t!("The player library (libmpv) isn't there. Settings → Tools says how to get it."));
+            if !cfg!(target_os = "linux") {
+                self.toast_with(t!("A part of the app is missing, so videos can't play."), &t!("Repair"), |_| {
+                    crate::settings::repair()
+                });
+            }
+            self.show_player_page(show);
+            self.play_error(t!("The player library (libmpv) isn't there. Settings → Tools says how to get it."));
+            // What there is to read, and the download, don't need the player.
+            if file.is_none() && !sound && qt_youtube::is_youtube(&item.url) {
+                self.ui.global::<ui::Watch>().set_loading(true);
+                self.fetch_page(&item.url);
+            }
+            return;
         }
         self.show_player_page(show);
         match file {
@@ -968,14 +979,7 @@ impl App {
                 a.take_streams(Arc::new(d), false);
             }
         });
-        let (yt2, url2) = (yt.clone(), url.clone());
-        self.task(async move { yt2.page(&url2).await }, move |a, page| {
-            if a.play.turn.get() == turn
-                && let Ok(d) = page
-            {
-                a.know_page(d);
-            }
-        });
+        self.fetch_page(&url);
         self.task(async move { whole(&cell, &yt, &url).await }, move |a, d| {
             if a.play.turn.get() != turn {
                 return;
@@ -1009,6 +1013,23 @@ impl App {
     }
 
     /// Titles, chapters, captions and "Up next" of the playing video.
+    /// Title, channel, suggestions and comments.
+    fn fetch_page(self: &Rc<Self>, url: &str) {
+        let turn = self.play.turn.get();
+        let (yt, url) = (self.links.youtube.clone(), url.to_string());
+        self.task(async move { yt.page(&url).await }, move |a, page| {
+            if a.play.turn.get() != turn {
+                return;
+            }
+            match page {
+                Ok(d) => a.know_page(d),
+                Err(e) => {
+                    log::warn!("no page for this video: {}", qt_common::errors::friendly(&e.to_string()));
+                    a.watch_failed();
+                }
+            }
+        });
+    }
     fn know_page(self: &Rc<Self>, d: VideoDetails) {
         if let Some(n) = self.play.now.borrow_mut().as_mut() {
             let keep = n.item.thumbnail.take();
@@ -1025,7 +1046,9 @@ impl App {
             n.chapters = d.chapters.clone();
         }
         self.titles();
-        self.record(true);
+        if self.play.mpv.borrow().is_some() {
+            self.record(true);
+        }
         self.watch_page(d);
         self.marks();
     }

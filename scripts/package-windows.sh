@@ -46,7 +46,7 @@ pack "$work/app" "$out/QuickTube-Desktop-$version-setup-small.exe"
 cp packaging/windows/SOURCES.txt "$work/app/licences/"
 while read -r name url sum; do
   [[ "$name" == "#"* || -z "$name" ]] && continue
-  file="$parts/${url##*/}"
+  file="$parts/$name-${sum:0:8}-${url##*/}"
   [ -f "$file" ] || { curl -fsSL --retry 3 -o "$file.part" "$url"; mv "$file.part" "$file"; }
   echo "$sum  $file" | sha256sum -c --quiet || { echo "$file isn't the published file; delete it and try again" >&2; exit 1; }
   printf '%s\n  SHA-256 %s\n' "$url" "$sum" >> "$work/app/licences/SOURCES.txt"
@@ -56,6 +56,9 @@ done < packaging/windows/parts.txt
 # Beside the program: that is where the app looks first.
 mkdir "$work/app/tools"
 cp "$(find "$work/libmpv" -name libmpv-2.dll)" "$work/app/"
+# Only some graphics drivers bring this one, and without it Windows refuses to load the player library.
+cp "$(find "$work/vulkan" -path '*x64/vulkan-1.dll')" "$work/app/"
+cp "$(find "$work/vulkan" -name '*License.txt')" "$work/app/licences/VULKAN-LICENSE.txt"
 cp "$(find "$work/ffmpeg" -name ffmpeg.exe)" "$work/app/tools/"
 cp "$(find "$work/ffmpeg" -maxdepth 2 -name README.txt)" "$work/app/licences/FFMPEG-README.txt"
 pack "$work/app" "$out/QuickTube-Desktop-$version-setup.exe"

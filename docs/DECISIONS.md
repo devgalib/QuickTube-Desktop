@@ -182,3 +182,11 @@ when a build has both values (`QT_GA_ID`, `QT_GA_KEY`).
 - **Small window:** a second Slint window (`mini.rs`, `mini.slint`). mpv draws into one window at a time; the one that has the
   picture frees its renderer in its own frame, then the other makes one. The app's window stays usable. On KDE with Wayland a
   small KWin script keeps it above the others and fetches the app's window back; other Wayland desktops get a hint instead.
+
+## 24. The Vulkan loader comes with the Windows app (28 Dec 2026)
+- `libmpv-2.dll` is linked to `vulkan-1.dll`. Graphics drivers bring that file, Windows doesn't; without it the player library
+  fails with error 126 and no video plays. Tried on a Windows machine with the file taken away, then given back.
+- The release test had passed because GitHub's machines have it. The test now takes it away and runs
+  `quicktube-desktop.exe --check`, which starts the player and ffmpeg.
+- "Missing" and "doesn't load" are told apart, the reason is shown, and **Repair** fetches the whole installer.
+- Suggestions and comments load without a player too. `QT_NO_PLAYER=1` tries that in a debug build.
