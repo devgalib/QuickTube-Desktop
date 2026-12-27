@@ -137,7 +137,7 @@ cmake --build build -j "$jobs"; cmake --install build > /dev/null
 
 # Static libraries name what they need themselves only for "--static"; FFmpeg and mpv should always take it along.
 whole() {
-  python3 - "$pre/lib/pkgconfig" <<'P'
+  python3 - "$pre/lib/pkgconfig" "$work/static/libstdc++.a" <<'P'
 import pathlib, re, sys
 for f in pathlib.Path(sys.argv[1]).glob("*.pc"):
     if re.match(r"lib(av|sw|post)", f.name):
@@ -151,6 +151,8 @@ for f in pathlib.Path(sys.argv[1]).glob("*.pc"):
         k = l.split(":")[0]
         if not k.endswith(".private"):
             out.append(l + (" " if k != "Requires" else ", ") + more[k].strip() if more.get(k, "").strip() and k in more else l)
+    if pathlib.Path(sys.argv[2]).exists():
+        out = [l.replace("-lstdc++", sys.argv[2]) for l in out]
     f.write_text("\n".join(out).replace("Requires:, ", "Requires: ") + "\n")
 P
 }
@@ -203,6 +205,9 @@ CFLAGS="$CFLAGS -I$pre/include" CXXFLAGS="$CXXFLAGS -I$pre/include" use_meson -D
 whole
 
 in_src mpv
+# Its Direct3D filter needs this file, which it only takes along when it also draws with Direct3D.
+sed -i.old "s/^if features\['d3d11'\] or features\['egl-angle-win32'\] or/if win32 or/" meson.build
+grep -q "^if win32 or (features\['vulkan'\]" meson.build
 mpv_for=(-Dauto_features=disabled -Dcplayer=false -Dlibmpv=true -Dbuild-date=false -Diconv=enabled -Duchardet=enabled -Dzlib=enabled
   -Dvector=enabled -Dgl=enabled -Dplain-gl=enabled -Ddefault_library=shared)
 case "$target" in
@@ -249,7 +254,8 @@ else
   done
 fi
 {
-  echo "Built by packaging/media/build.sh of https://github.com/devgalib/QuickTube-Desktop from the sources in MEDIA-SOURCES.txt, unchanged."
+  echo "Built by packaging/media/build.sh of https://github.com/devgalib/QuickTube-Desktop from the sources in MEDIA-SOURCES.txt,"
+  echo "unchanged but for one line of mpv's meson.build, see the recipe."
   echo "FFmpeg was configured with:"
   printf '  %s\n' "${ff[@]}" | sed "s|$work|.|g"
 } > "$out/licences/MEDIA-BUILD.txt"

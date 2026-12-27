@@ -10,10 +10,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: media-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   macos:
     name: macOS ${{ matrix.arch }}
