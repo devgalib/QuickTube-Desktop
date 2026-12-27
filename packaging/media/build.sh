@@ -49,6 +49,7 @@ cpp = '$CXX'
 ar = '$AR'
 strip = '$STRIP'
 windres = '${cross}windres'
+dlltool = '${cross}dlltool'
 pkg-config = 'pkg-config'
 nasm = 'nasm'
 [host_machine]
@@ -195,8 +196,10 @@ make -j "$jobs"; make install > /dev/null
 mkdir -p "$work/src/libplacebo/3rdparty"
 rm -rf "$work/src/libplacebo/3rdparty/fast_float"
 cp -R "$work/src/fast_float" "$work/src/libplacebo/3rdparty/fast_float"
+# Only their headers are asked for; nothing here draws with Vulkan.
+cp -R "$work/src/vulkan-headers/include/"* "$pre/include/"
 in_src libplacebo
-use_meson -Dauto_features=disabled -Ddemos=false -Ddovi=enabled
+CFLAGS="$CFLAGS -I$pre/include" CXXFLAGS="$CXXFLAGS -I$pre/include" use_meson -Dauto_features=disabled -Ddemos=false -Ddovi=enabled
 whole
 
 in_src mpv
@@ -210,7 +213,7 @@ case "$target" in
     mpv_for+=(-Dcoreaudio=enabled -Dcocoa=enabled -Dgl-cocoa=enabled -Dvideotoolbox-gl=enabled -Dswift-build=enabled
       -Dmacos-10-15-4-features=enabled -Dmacos-11-features=enabled -Dmacos-11-3-features=enabled -Dmacos-12-features=enabled) ;;
 esac
-CFLAGS="-O2 -I$pre/include" LDFLAGS="-L$pre/lib ${link[*]}" use_meson "${mpv_for[@]}"
+CFLAGS="$CFLAGS -I$pre/include" CXXFLAGS="$CXXFLAGS -I$pre/include" LDFLAGS="-L$pre/lib ${link[*]}" use_meson "${mpv_for[@]}"
 
 # ---- The finished files
 say "finished"
