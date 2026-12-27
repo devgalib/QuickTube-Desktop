@@ -344,10 +344,6 @@ msgid "Cancel"
 msgstr "বাতিল"
 
 #: player.slint
-msgid "Back to the big window"
-msgstr "বড় উইন্ডোতে ফিরুন"
-
-#: player.slint
 msgid "Leave full screen"
 msgstr "ফুল স্ক্রিন থেকে বের হন"
 
@@ -1881,10 +1877,6 @@ msgid "Normal"
 msgstr "স্বাভাবিক"
 
 #: playback.rs
-msgid "Automatic ({}p)"
-msgstr "অটো ({}p)"
-
-#: playback.rs
 msgid "Automatic"
 msgstr "অটো"
 
@@ -2475,10 +2467,6 @@ msgstr "লাইভ ভিডিও এখানে দেখা যায়, 
 #: sheet.rs
 msgid "Sound only"
 msgstr "শুধু অডিও"
-
-#: sheet.rs
-msgid "Recommended"
-msgstr "সেরা পছন্দ"
 
 #: sheet.rs
 msgid "Item {}"
@@ -3585,10 +3573,6 @@ msgid "Gradient"
 msgstr "গ্রেডিয়েন্ট"
 
 #: settings.rs
-msgid "Recommended (about 720p)"
-msgstr "সেরা পছন্দ (প্রায় 720p)"
-
-#: settings.rs
 msgid "Best available (up to 4K / 8K)"
 msgstr "সবচেয়ে ভালো (4K / 8K পর্যন্ত)"
 
@@ -4008,8 +3992,54 @@ msgstr "এই মান এই কম্পিউটারের জন্য �
 msgid "This quality is too much for the connection"
 msgstr "এই মান ইন্টারনেট সংযোগের জন্য বেশি ভারী"
 
-msgid "Automatic quality"
-msgstr "স্বয়ংক্রিয় মান"
+#: mini.slint
+msgid "Back to the app"
+msgstr "অ্যাপে ফিরুন"
 
-msgid "{}p now, so that it plays smoothly"
-msgstr "এখন {}p, যাতে ভিডিও মসৃণভাবে চলে"
+#: player.slint
+msgid "The video plays in the small window"
+msgstr "ভিডিওটি ছোট উইন্ডোতে চলছে"
+
+#: player.slint
+msgid "Show the video here again"
+msgstr "ভিডিওটি আবার এখানে দেখুন"
+
+#: settings.rs
+msgid "Picture quality"
+msgstr "ভিডিওর কোয়ালিটি"
+
+#: settings.rs
+msgid "A video that doesn't have it plays in the nearest lower one"
+msgstr "কোনো ভিডিওতে এটি না থাকলে তার ঠিক নিচেরটিতে চলবে"
+
+#: smooth.rs
+msgid "Use {}p"
+msgstr "{}p চালান"
+
+#: smooth.rs
+msgid "{}p for this video, so that it plays smoothly"
+msgstr "না আটকে চলার জন্য এই ভিডিওটি {}p-তে চলছে"
+
+#: smooth.rs
+msgid "Always {}p"
+msgstr "সবসময় {}p"
+
+#: choices.rs
+msgid "Medium files"
+msgstr "মাঝারি ফাইল"
+
+#: settings.rs
+msgid "Repair"
+msgstr "ঠিক করুন"
+
+#: settings.rs
+msgid "Videos can't play. Click Repair, then install the file it downloads."
+msgstr "ভিডিও চলবে না। “ঠিক করুন” চাপুন, তারপর যে ফাইলটি নামবে সেটি ইনস্টল করুন।"
+
+#: settings.rs
+msgid "Missing. HD videos, MP3 and cutting need it. Click Repair, then install the file it downloads."
+msgstr "নেই। HD ভিডিও, MP3 ও কাটার জন্য এটি লাগে। “ঠিক করুন” চাপুন, তারপর যে ফাইলটি নামবে সেটি ইনস্টল করুন।"
+
+#: playback.rs
+msgid "A part of the app is missing, so videos can't play."
+msgstr "অ্যাপের একটি অংশ নেই, তাই ভিডিও চলছে না।"

@@ -8,6 +8,7 @@ mod downloads;
 mod home;
 mod keys;
 mod lists;
+mod mini;
 mod pictures;
 mod plain;
 mod playback;
@@ -33,6 +34,9 @@ fn main() {
         println!("QuickTube Desktop {}", env!("CARGO_PKG_VERSION"));
         return;
     }
+    if args.iter().any(|a| a == "--check") {
+        std::process::exit(parts_work());
+    }
     let link = args.iter().find(|a| !a.starts_with('-')).cloned();
     // A second start hands its link to the window that is already open.
     let Some(only) = single::first(link.as_deref()) else { return };
@@ -43,6 +47,28 @@ fn main() {
         std::process::exit(1);
     }
     usage::ended_well();
+}
+
+/// `--check`: whether the parts made by others can be used on this computer. 0 when they can.
+fn parts_work() -> i32 {
+    // The player has to start, not only load.
+    let player = qt_player::library_version()
+        .and_then(|v| qt_player::Mpv::start(&[("vo", "null"), ("ao", "null")], || {}).map(|_| v))
+        .map_err(|e| e.to_string());
+    let ffmpeg = tokio::runtime::Runtime::new()
+        .map_err(|e| e.to_string())
+        .and_then(|r| r.block_on(qt_download::ffmpeg::version()).ok_or_else(|| "missing or doesn't start".into()));
+    let mut bad = 0;
+    for (name, r) in [("player", player), ("ffmpeg", ffmpeg)] {
+        match r {
+            Ok(v) => println!("{name}: {v}"),
+            Err(e) => {
+                println!("{name}: {e}");
+                bad = 1;
+            }
+        }
+    }
+    bad
 }
 
 /// A small log for bug reports: no addresses, titles, file names or cookies are ever written to it.

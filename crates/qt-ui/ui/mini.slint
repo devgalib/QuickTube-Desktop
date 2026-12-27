@@ -1,0 +1,104 @@
+// The video by itself, in a small window above all others. The app's own window stays as it is.
+import { Theme } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Icon, IconBtn, Press, Spinner } from "widgets.slint";
+
+export component MiniWindow inherits Window {
+    // The desktop is asked by this name to keep it above the others: it stays the same in every language.
+    title: "QuickTube Desktop: small window";
+    icon: @image-url("../../../assets/icons/quicktube.png");
+    no-frame: true;
+    always-on-top: true;
+    background: black;
+    default-font-family: "Plus Jakarta Sans";
+    default-font-weight: 600;
+    min-width: 256px;
+    min-height: 144px;
+    preferred-width: 448px;
+    preferred-height: 252px;
+
+    in property <image> frame;
+    in property <image> cover;
+    in property <bool> video;
+    in property <bool> playing;
+    in property <bool> buffering;
+    in property <bool> ended;
+    in property <string> error;
+    in property <float> position;
+    in property <string> time;
+    in property <string> caption;
+    in-out property <bool> awake: true;
+    callback run(string);
+    callback seek(float);
+    callback drag();
+    callback grow();
+    callback view(float, float);
+    callback wheel(float);
+    callback key(string, bool, bool, bool, bool) -> bool;
+
+    private property <bool> shown: awake || !playing;
+    init => { keys.focus(); root.view(root.width / 1phx, root.height / 1phx); }
+    changed width => { root.view(root.width / 1phx, root.height / 1phx); }
+    changed height => { root.view(root.width / 1phx, root.height / 1phx); }
+    function wake() { root.awake = true; sleep.restart(); }
+
+    keys := FocusScope {
+        focus-on-tab-navigation: false;
+        key-pressed(e) => { root.key(e.text, e.modifiers.control, e.modifiers.shift, e.modifiers.alt, e.repeat) ? accept : reject }
+        Image { width: 100%; height: 100%; source: root.frame; image-fit: fill; visible: root.video; }
+        if !root.video: Image { width: 100%; height: 100%; source: root.cover; image-fit: contain; opacity: 0.6; }
+        if root.caption != "": Rectangle {
+            y: root.height - self.height - (root.shown ? 52px : 12px);
+            width: min(root.width * 0.94, cap.preferred-width + 14px);
+            height: cap.preferred-height + 6px;
+            border-radius: 5px;
+            background: #000000B0;
+            cap := Text { width: min(self.preferred-width, root.width * 0.94 - 14px); text: root.caption; color: white; font-size: max(12px, root.height / 17); wrap: word-wrap; horizontal-alignment: center; }
+        }
+        ta := TouchArea {
+            mouse-cursor: self.pressed ? grabbing : default;
+            moved => { root.wake(); if (self.pressed && (abs(self.mouse-x - self.pressed-x) > 4px || abs(self.mouse-y - self.pressed-y) > 4px)) { root.drag(); } }
+            changed mouse-x => { root.wake(); }
+            double-clicked => { root.run("mini"); }
+            scroll-event(e) => { root.wheel(e.delta-y / 1px); accept }
+        }
+        sleep := Timer { interval: 2800ms; running: root.awake && root.playing; triggered => { root.awake = false; } }
+        if root.buffering && root.error == "": Spinner { size: 36px; }
+        if root.error != "": Text { width: root.width - 40px; text: root.error; color: white; font-size: 13px; wrap: word-wrap; horizontal-alignment: center; }
+        Rectangle {
+            opacity: root.shown ? 1 : 0;
+            visible: self.opacity > 0;
+            animate opacity { duration: Theme.soft; }
+            Rectangle { y: 0; height: 64px; background: @linear-gradient(180deg, #000000A8 0%, #00000000 100%); }
+            Rectangle { y: parent.height - self.height; height: 64px; background: @linear-gradient(0deg, #000000C0 0%, #00000000 100%); }
+            back := Rectangle {
+                x: 10px; y: 10px;
+                width: bl.preferred-width; height: 34px;
+                border-radius: 17px;
+                background: Theme.accent;
+                bl := HorizontalLayout {
+                    padding-left: 11px; padding-right: 15px; spacing: 7px;
+                    VerticalLayout { alignment: center; Icon { source: Icons.fullscreen; tint: Theme.on-accent; size: 18px; } }
+                    Text { text: @tr("Back to the app"); color: Theme.on-accent; font-size: 13px; font-weight: 700; vertical-alignment: center; }
+                }
+                Press { name: @tr("Back to the app"); radius: 17px; clicked => { root.run("mini"); } }
+            }
+            HorizontalLayout {
+                x: 6px; y: parent.height - 50px; height: 34px; spacing: 2px;
+                IconBtn { icon: root.ended ? Icons.replay : root.playing ? Icons.pause : Icons.play; tint: white; size: 34px; icon-size: 24px; name: root.playing ? @tr("Pause") : @tr("Play"); clicked => { root.run("toggle"); } }
+                Text { text: root.time; color: white; font-size: 12px; vertical-alignment: center; }
+            }
+            line := Rectangle {
+                x: 12px; y: parent.height - 14px; width: parent.width - 34px; height: 4px; border-radius: 2px; background: #FFFFFF50;
+                Rectangle { x: 0; width: parent.width * clamp(root.position, 0, 1); border-radius: 2px; background: Theme.accent; }
+                TouchArea { y: -6px; height: 16px; mouse-cursor: pointer; clicked => { root.seek(clamp(self.mouse-x / self.width, 0, 1)); } }
+            }
+            // The corner to pull it bigger or smaller.
+            TouchArea {
+                x: parent.width - 22px; y: parent.height - 22px; width: 22px; height: 22px; mouse-cursor: nwse-resize;
+                pointer-event(e) => { if (e.kind == PointerEventKind.down) { root.grow(); } }
+                Path { width: 10px; height: 10px; stroke: white; stroke-width: 1.6px; viewbox-width: 10; viewbox-height: 10; commands: "M 9 1 L 1 9 M 9 6 L 6 9"; }
+            }
+        }
+    }
+}

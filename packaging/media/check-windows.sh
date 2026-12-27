@@ -15,7 +15,7 @@ done < <(tr -d '\r' < "$here/testing.txt")
 bin="$(dirname "$(find "$temp/ffmpeg" -name ffmpeg.exe | head -1)")"
 [ -z "${GITHUB_PATH:-}" ] || cygpath -w "$bin" >> "$GITHUB_PATH"
 # These computers have no graphics card: Mesa draws with the processor.
-cp "$temp"/mesa/x64/*.dll "$temp/play/"
+cp "$temp"/mesa/x64/*.dll "$media"/*.dll "$temp/play/"
 gcc -o "$temp/play/play.exe" "$here/play.c" -lopengl32 -lgdi32 -luser32
 export GALLIUM_DRIVER=llvmpipe PYTHONUTF8=1
 python "$here/check.py" "$media" "$bin" "$temp/play/play.exe" --need-gl

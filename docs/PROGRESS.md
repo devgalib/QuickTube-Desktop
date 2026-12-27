@@ -111,7 +111,7 @@ YouTube refused some video addresses for a moment after many test requests; the 
 - `verified` Title, picture, length, then a short list (two audio, three video) and "All formats". — *looked at for YouTube, TikTok, Instagram, SoundCloud links*
 - `verified` Video: every height; H.264 first, then VP9, then AV1. Vertical videos are named by their short side. — *unit tests for the order and vertical names; list looked at*
 - `verified` Audio: M4A, Opus, MP3 128/192/320, AAC, FLAC, WAV, with size estimates (`AudioFormats.kt`). — *every format made and checked with ffprobe (crates/qt-download/tests/media.rs)*
-- `verified` Default format setting: Recommended (≈720p), 144p … 2160p, Best, Audio, MP3. A missing height picks the next higher one, else the nearest lower. — *unit tests from the old app; changed in settings*
+- `verified` Default format setting: 1080p at first, then the one chosen last; 144p … 2160p, Best, Audio, MP3. A missing height picks the nearest lower one. — *unit tests from the old app; changed in settings*
 - `verified` **Cut**: download only a part, with a range slider and typed times. — *made in the app and by tests; length checked with ffprobe*
 - `verified` **Download later**: in an hour, tonight at 1:00, at a chosen time. — *"In an hour" shows "Starts at 01:22"; with its time come, it started by itself at the next start (2026-12-27)*
 - `verified` Extra options (setting): audio languages (several in one file), subtitles inside the video, thumbnail. — *two languages, captions and thumbnail in one file, checked with ffprobe (crates/qt-download/tests/media.rs)*

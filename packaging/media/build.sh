@@ -28,7 +28,7 @@ while read -r name _ url sum; do
   [ "$(sha "$file")" = "$sum" ] || { echo "$file isn't the pinned file; delete it and try again" >&2; exit 1; }
   rm -rf "$work/src/$name"; mkdir "$work/src/$name"
   tar --no-same-owner -xf "$file" -C "$work/src/$name" --strip-components=1
-  for l in COPYING COPYING.LGPLv2.1 COPYING.GPLv2 COPYING.LIB LICENSE LICENSE.TXT LICENSE.GPL LICENSE.LGPL Copyright LICENSE-MIT docs/FTL.TXT; do
+  for l in COPYING COPYING.LGPLv2.1 COPYING.GPLv2 COPYING.LIB LICENSE LICENSE.TXT LICENSE.md readme.txt LICENSE.GPL LICENSE.LGPL Copyright LICENSE-MIT docs/FTL.TXT; do
     [ ! -f "$work/src/$name/$l" ] || cp "$work/src/$name/$l" "$out/licences/$name-$(basename "${l%.TXT}").txt"
   done
 done < "$here/sources.txt"
@@ -208,6 +208,9 @@ in_src mpv
 # Its Direct3D filter needs this file, which it only takes along when it also draws with Direct3D.
 sed -i.old "s/^if features\['d3d11'\] or features\['egl-angle-win32'\] or/if win32 or/" meson.build
 grep -q "^if win32 or (features\['vulkan'\]" meson.build
+# And its Mac window asks for the kind of layer that is only there with Vulkan.
+sed -i.old 's/as? MetalLayer/as? CAMetalLayer/; s/^import Cocoa$/import Cocoa; import QuartzCore/' video/out/mac/view.swift
+grep -q "as? CAMetalLayer" video/out/mac/view.swift
 mpv_for=(-Dauto_features=disabled -Dcplayer=false -Dlibmpv=true -Dbuild-date=false -Diconv=enabled -Duchardet=enabled -Dzlib=enabled
   -Dvector=enabled -Dgl=enabled -Dplain-gl=enabled -Ddefault_library=shared)
 case "$target" in
@@ -226,14 +229,18 @@ cd "$pre"
 if [ "$target" = windows ]; then
   cp bin/libmpv-2.dll bin/av*-*.dll bin/sw*-*.dll bin/ffmpeg.exe "$out/"
   $STRIP -s "$out"/*.dll "$out/ffmpeg.exe"
-  # Only what every Windows 10 has, or lies beside.
+  # Only what every Windows 10 has, or lies beside. A library too many (vulkan-1.dll, once) and the player doesn't load on
+  # the computers that lack it; so a new name here fails until somebody has looked.
+  windows_has="advapi32.dll api-ms-win-core-path-l1-1-0.dll avrt.dll bcrypt.dll crypt32.dll dwmapi.dll gdi32.dll imm32.dll
+    kernel32.dll msvcrt.dll ncrypt.dll ntdll.dll ole32.dll opengl32.dll secur32.dll shcore.dll shell32.dll shlwapi.dll
+    user32.dll uxtheme.dll ws2_32.dll"
+  windows_has="$(echo $windows_has)"
   for f in "$out"/*.dll "$out/ffmpeg.exe"; do
     ${cross}objdump -p "$f" | sed -n 's/.*DLL Name: //p' | while read -r d; do
       [ -f "$out/$d" ] && continue
-      case "$d" in libstdc++*|libgcc*|libwinpthread*|zlib*|lib*) echo "$(basename "$f") needs $d" >&2; exit 1 ;; esac
-      echo "$d"
+      case " $windows_has " in *" ${d,,} "*) ;; *) echo "$(basename "$f") needs $d, which Windows doesn't bring" >&2; exit 1 ;; esac
     done
-  done | sort -fu | tr '\n' ' '
+  done
 else
   for l in av sw; do find lib -maxdepth 1 -name "lib$l*.dylib" -type l | grep -E '\.[0-9]+\.dylib$' | grep -vE '\.[0-9]+\.[0-9]+\.' | while read -r f; do cp -L "$f" "$out/"; done; done
   cp -L lib/libmpv.2.dylib "$out/"
@@ -255,7 +262,7 @@ else
 fi
 {
   echo "Built by packaging/media/build.sh of https://github.com/devgalib/QuickTube-Desktop from the sources in MEDIA-SOURCES.txt,"
-  echo "unchanged but for one line of mpv's meson.build, see the recipe."
+  echo "unchanged but for a line each of mpv's meson.build and view.swift, see the recipe."
   echo "FFmpeg was configured with:"
   printf '  %s\n' "${ff[@]}" | sed "s|$work|.|g"
 } > "$out/licences/MEDIA-BUILD.txt"

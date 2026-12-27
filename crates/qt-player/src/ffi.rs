@@ -106,18 +106,33 @@ pub fn lib() -> Result<&'static Lib> {
     if let Some(l) = LIB.get() {
         return Ok(l);
     }
+    // How the app does without a player, tried on a computer that has one.
+    #[cfg(debug_assertions)]
+    if std::env::var_os("QT_NO_PLAYER").is_some() {
+        return Err(Error::Broken("switched off for a test".into()));
+    }
     let beside = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.to_path_buf()));
     let folders = beside.iter().flat_map(|d| [d.clone(), d.join("lib"), d.join("../Frameworks")]).chain([dirs::bin()]);
     let own = folders.flat_map(|d| NAMES.map(|n| d.join(n))).filter(|p| p.exists());
+    let mut why = Error::Missing;
     for path in own.chain(NAMES.map(PathBuf::from)) {
         // SAFETY: loading runs the library's start-up code; only libmpv's own file names in the app's and the system's
         // folders are tried.
-        let Ok(l) = (unsafe { libloading::Library::new(&path) }) else { continue };
-        let Ok(l) = Lib::load(l) else { continue };
+        let l = match unsafe { libloading::Library::new(&path) }.and_then(Lib::load) {
+            Ok(l) => l,
+            Err(e) => {
+                // There but unusable: something it needs is missing, or the file is damaged.
+                if path.is_absolute() && matches!(why, Error::Missing) {
+                    let cause = std::error::Error::source(&e).map(|s| s.to_string());
+                    why = Error::Broken(cause.unwrap_or_else(|| "it isn't the right kind of file".into()));
+                }
+                continue;
+            }
+        };
         // SAFETY: takes nothing and only returns a number.
         if unsafe { (l.client_api_version)() } >> 16 == 2 {
             return Ok(LIB.get_or_init(|| l));
         }
     }
-    Err(Error::Missing)
+    Err(why)
 }

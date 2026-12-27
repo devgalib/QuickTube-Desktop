@@ -9,13 +9,16 @@ pub use mpv::{Mpv, library_version};
 #[cfg(feature = "slint")]
 pub use render::picture;
 pub use render::{Display, Renderer};
-pub use state::{Chapter, State, Track, TrackKind};
+pub use state::{Chapter, State, Swap, Track, TrackKind};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     /// The library isn't on this computer.
     #[error("The video player library (libmpv) isn't installed")]
     Missing,
+    /// It is there, but the system refuses to load it.
+    #[error("The video player library (libmpv) doesn't load: {0}")]
+    Broken(String),
     #[error("The video player doesn't start: {0}")]
     Start(String),
 }

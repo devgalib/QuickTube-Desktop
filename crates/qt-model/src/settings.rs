@@ -134,19 +134,22 @@ pub struct AppSettings {
     pub playback_speed: f32,
     pub play_history: bool,
     pub resume_playback: bool,
-    /// What this computer turned out to need for smooth video: how much is left out, the highest automatic quality
-    /// (0 = no limit), and until when (Unix seconds) that is believed without trying again.
+    /// What this computer turned out to need for smooth video: how much is left out, and until when (Unix
+    /// seconds) that is believed without trying again.
     pub easy_level: u8,
-    pub easy_height: i32,
     pub easy_until: i64,
     pub seek_step_sec: u32,
     pub hold_speed: f32,
     pub video_end_mode: VideoEndMode,
     pub auto_subtitles: bool,
     pub save_subtitles: bool,
-    /// "ASK" (≈720p), "P144" … "P2160", "BEST", "AUDIO" or "MP3".
+    /// The height videos play in: the last one chosen by hand.
+    pub play_height: i32,
+    /// For downloads: "P144" … "P2160", "BEST", "AUDIO" or "MP3".
     pub default_quality: String,
     pub download_extras: bool,
+    /// Off until asked for: a jump nobody expects looks like a fault. (It was on under its old name.)
+    #[serde(rename = "skip_sponsors")]
     pub sponsor_block: bool,
     /// Keep playing while the window is minimised.
     pub background_play: bool,
@@ -186,16 +189,16 @@ impl Default for AppSettings {
             play_history: true,
             resume_playback: true,
             easy_level: 0,
-            easy_height: 0,
             easy_until: 0,
             seek_step_sec: 10,
             hold_speed: 2.0,
             video_end_mode: VideoEndMode::RepeatOne,
             auto_subtitles: true,
             save_subtitles: true,
-            default_quality: "ASK".into(),
+            play_height: 1080,
+            default_quality: "P1080".into(),
             download_extras: false,
-            sponsor_block: true,
+            sponsor_block: false,
             background_play: true,
             autoplay_next: true,
             show_trending: false,
@@ -216,12 +219,11 @@ impl Default for AppSettings {
 /// Settings → Downloads → Default format.
 pub mod default_quality {
     pub const HEIGHTS: [i32; 8] = [144, 240, 360, 480, 720, 1080, 1440, 2160];
-    pub const CHOICES: [&str; 12] =
-        ["ASK", "P144", "P240", "P360", "P480", "P720", "P1080", "P1440", "P2160", "BEST", "AUDIO", "MP3"];
+    pub const CHOICES: [&str; 11] =
+        ["P144", "P240", "P360", "P480", "P720", "P1080", "P1440", "P2160", "BEST", "AUDIO", "MP3"];
 
     pub fn label(q: &str) -> String {
         match q {
-            "ASK" => "Recommended (about 720p)".into(),
             "BEST" => "Best available (up to 4K / 8K)".into(),
             "AUDIO" => "Audio only (M4A)".into(),
             "MP3" => "MP3".into(),
@@ -238,10 +240,15 @@ pub mod default_quality {
         q.strip_prefix('P')?.parse().ok()
     }
 
-    /// `wanted` itself, else the next higher height, else the nearest lower one.
+    /// The usual height nearest to one a video has (some have 1088 or 476 lines).
+    pub fn usual(height: i32) -> i32 {
+        HEIGHTS.into_iter().min_by_key(|h| (h - height).abs()).unwrap_or(1080)
+    }
+
+    /// `wanted` itself, else the highest below it. Only a video that has nothing below gives its lowest.
     pub fn pick(available: &[i32], wanted: i32) -> Option<i32> {
-        let up = available.iter().copied().filter(|h| *h >= wanted && *h > 0).min();
-        up.or_else(|| available.iter().copied().filter(|h| *h > 0).max())
+        let real = || available.iter().copied().filter(|h| *h > 0);
+        real().filter(|h| *h <= wanted).max().or_else(|| real().min())
     }
 }
 
@@ -314,14 +321,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn picks_the_next_height_up_then_the_nearest_down() {
+    fn picks_the_height_or_the_nearest_below() {
         let have = [360, 720, 1080];
         assert_eq!(default_quality::pick(&have, 720), Some(720));
-        assert_eq!(default_quality::pick(&have, 480), Some(720));
+        assert_eq!(default_quality::pick(&have, 480), Some(360));
+        assert_eq!(default_quality::pick(&[720, 1440], 1080), Some(720));
+        assert_eq!(default_quality::pick(&[720, 1080, 1440], 1080), Some(1080));
+        assert_eq!(default_quality::pick(&[1440, 2160], 1080), Some(1440));
         assert_eq!(default_quality::pick(&have, 2160), Some(1080));
         assert_eq!(default_quality::pick(&[0], 720), None);
         assert_eq!(default_quality::height_of("P1440"), Some(1440));
         assert_eq!(default_quality::height_of("BEST"), None);
+        assert_eq!([1088, 476, 4320, 1080].map(default_quality::usual), [1080, 480, 2160, 1080]);
     }
 
     #[test]

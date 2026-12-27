@@ -45,7 +45,6 @@ pub fn on(c: u32) -> u32 {
 
 impl App {
     pub fn apply_theme(&self, s: &AppSettings) {
-        let t = self.ui.global::<Theme>();
         let system_dark = self.ui.window().with_winit_dark();
         let dark = match s.theme_mode {
             ThemeMode::System => system_dark,
@@ -53,16 +52,20 @@ impl App {
         };
         let (d, l, partner) = accent(s.accent);
         let a = if dark { d } else { l };
-        t.set_dark(dark);
-        t.set_black(s.amoled);
-        t.set_accent(rgb(a));
-        t.set_accent_2(rgb(partner));
-        t.set_on_accent(rgb(on(a)));
-        t.set_accent_text(rgb(if dark { d } else { readable(l, 0xE4EFEE) }));
-        // Bengali letters are more detailed: at the same size they are hard to read.
-        let script = if s.language == "bn" { 1.1 } else { 1.0 };
-        t.set_scale(s.text_scale.clamp(1.0, 1.5) * script);
-        t.set_calm(s.reduce_motion || self.calm.get());
+        // Each window has its own set of colours.
+        let small = self.mini_window().map(|m| m.global::<Theme>());
+        for t in std::iter::once(self.ui.global::<Theme>()).chain(small) {
+            t.set_dark(dark);
+            t.set_black(s.amoled);
+            t.set_accent(rgb(a));
+            t.set_accent_2(rgb(partner));
+            t.set_on_accent(rgb(on(a)));
+            t.set_accent_text(rgb(if dark { d } else { readable(l, 0xE4EFEE) }));
+            // Bengali letters are more detailed: at the same size they are hard to read.
+            let script = if s.language == "bn" { 1.1 } else { 1.0 };
+            t.set_scale(s.text_scale.clamp(1.0, 1.5) * script);
+            t.set_calm(s.reduce_motion || self.calm.get());
+        }
         let list = ThemeAccent::ALL.iter().map(|x| ui::Accent {
             name: crate::text::tr(x.label()).into(),
             a: rgb(accent(*x).0),

@@ -212,14 +212,18 @@ ok("version", r.startswith("ffmpeg version ") and r.split()[2][0].isdigit(), r.s
 # Secure addresses, with the system's own certificates; needs the internet
 if "--offline" not in sys.argv:
     page = lambda u: subprocess.run([mine, "-hide_banner", "-loglevel", "error", "-tls_verify", "1", "-i", u], capture_output=True, stdin=subprocess.DEVNULL).stderr.decode()
+    # What comes isn't a video, but it came.
+    came = lambda t: "Invalid data" in t or "At least one output" in t
     t = page("https://github.com/robots.txt")
-    ok("HTTPS", "Invalid data" in t, t.strip().splitlines()[-1:] )
+    ok("HTTPS", came(t), t.strip().splitlines()[-1:])
     t = page("https://expired.badssl.com/")
-    ok("HTTPS with an expired certificate is refused", t and "Invalid data" not in t, t.strip().splitlines()[-1:])
+    ok("HTTPS with an expired certificate is refused", t and not came(t), t.strip().splitlines()[-1:])
 
 # ---- The player
 if player:
-    lib = str(media / ("libmpv-2.dll" if os.name == "nt" else "libmpv.2.dylib" if sys.platform == "darwin" else "libmpv.so.2"))
+    # Beside the player, as in the app, where Windows also finds the libraries it needs.
+    beside = player.parent if (player.parent / "libmpv-2.dll").exists() else media
+    lib = str(beside / ("libmpv-2.dll" if os.name == "nt" else "libmpv.2.dylib" if sys.platform == "darwin" else "libmpv.so.2"))
     films = {}
     for v, name in [("h264.mp4", "h264"), ("vp9.webm", "vp9"), ("av1.mp4", "av1"), ("hevc.mp4", "hevc")]:
         for a, sort in [("aac.m4a", "aac"), ("opus.webm", "opus")]:

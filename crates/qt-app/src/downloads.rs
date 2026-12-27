@@ -721,7 +721,7 @@ impl App {
                     let link = page.unwrap_or(url);
                     let f = links.resolve(&link, &[]).await;
                     let height: i32 =
-                        quality.as_deref().and_then(|q| q.trim_end_matches('p').parse().ok()).unwrap_or(720);
+                        quality.as_deref().and_then(|q| q.trim_end_matches('p').parse().ok()).unwrap_or(1080);
                     let o = if mime.starts_with("audio/") {
                         pick(&f.options, BatchQuality::Audio)
                     } else {
@@ -729,7 +729,7 @@ impl App {
                             .iter()
                             .filter(|o| o.height > 0 && o.height <= height)
                             .max_by_key(|o| o.height)
-                            .or_else(|| pick(&f.options, BatchQuality::P720))
+                            .or_else(|| pick(&f.options, BatchQuality::P1080))
                     };
                     let src = qt_download::choices::Source {
                         title: f.title.clone(),

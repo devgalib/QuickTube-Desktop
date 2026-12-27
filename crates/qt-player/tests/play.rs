@@ -1,5 +1,5 @@
 //! Real playing without a window or sound. Skipped where libmpv or ffmpeg isn't installed.
-use qt_player::{Media, Mpv, State, TrackKind};
+use qt_player::{Media, Mpv, State, Swap, TrackKind};
 use std::path::PathBuf;
 use std::process::Command;
 use std::time::{Duration, Instant};
@@ -116,4 +116,28 @@ fn the_same_video_opened_again_has_its_picture() {
         let s = until(&p, "playing the last one", |s| s.playing() && s.has_video());
         assert_eq!((s.error, s.width), (None, 320));
     }
+}
+
+/// Another quality: the sound's clock goes on, the old picture stays until the new one is there.
+#[test]
+fn the_picture_changes_without_stopping() {
+    let Some(p) = player() else { return };
+    let v = sample();
+    let v = v.to_str().unwrap();
+    let small = v.replace("v.mp4", "small.mp4");
+    let made = Command::new("ffmpeg")
+        .args(["-y", "-v", "error", "-i", v, "-vf", "scale=160:90", "-c:v", "mpeg4", &small])
+        .status();
+    assert!(made.unwrap().success());
+    p.load(&Media { url: v.into(), audio: Some(v.replace("v.mp4", "a.m4a")), ..Default::default() });
+    until(&p, "playing", |s| s.playing() && s.width == 320 && s.position_ms > 300);
+    let (at, clock) = (p.state().position_ms, Instant::now());
+    p.swap_picture(&small);
+    let s = until(&p, "the small picture", |s| s.swap == Swap::Done && s.width == 160 && s.position_ms > at + 500);
+    let off = s.position_ms - at - clock.elapsed().as_millis() as i64;
+    assert!(off.abs() < 600 && s.playing() && s.error.is_none(), "{off} ms off, {s:?}");
+    p.drop_old_pictures();
+    p.swap_picture("/nowhere/at/all.mp4");
+    let s = until(&p, "refused", |s| s.swap == Swap::Failed);
+    assert!(s.playing() && s.error.is_none() && s.width == 160);
 }

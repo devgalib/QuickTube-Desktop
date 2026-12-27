@@ -271,8 +271,22 @@ jobs:
             if (-not (Test-Path "$home_\$f")) { throw "$f is missing" }
           }
           if ((Start-Process "$home_\quicktube-desktop.exe" --version -Wait -PassThru).ExitCode -ne 0) { throw "the app doesn't start" }
-          & "$home_\ffmpeg.exe" -hide_banner -version
-          if ($LASTEXITCODE -ne 0) { throw "ffmpeg doesn't start" }
+          # Many computers have no Vulkan; this one does, which once hid that the player doesn't load without it.
+          $vulkan = "C:\Windows\System32\vulkan-1.dll"
+          if (Test-Path $vulkan) {
+            takeown /f $vulkan > $null
+            icacls $vulkan /grant "$($env:USERNAME):F" > $null
+            Rename-Item $vulkan vulkan-1.off
+          }
+          if (Test-Path $vulkan) { throw "Vulkan is still there, so this tests nothing" }
+          $env:PATH = "C:\Windows\System32;C:\Windows"
+          $check = Start-Process "$home_\quicktube-desktop.exe" --check -Wait -PassThru -RedirectStandardOutput check.txt
+          Get-Content check.txt
+          if ($check.ExitCode -ne 0) { throw "the player or ffmpeg doesn't work" }
+          # The check itself has to notice a missing file.
+          Rename-Item "$home_\libmpv-2.dll" libmpv-2.off
+          if ((Start-Process "$home_\quicktube-desktop.exe" --check -Wait -PassThru).ExitCode -eq 0) { throw "the check notices nothing" }
+          Rename-Item "$home_\libmpv-2.off" libmpv-2.dll
           Start-Process "$home_\uninstall.exe" "/S _?=$home_" -Wait
           if (Test-Path "$home_\quicktube-desktop.exe") { throw "the app is still there" }
           if (Test-Path "HKCU:\Software\Classes\quicktube") { throw "the link handler is still there" }

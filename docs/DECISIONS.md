@@ -168,3 +168,41 @@ when a build has both values (`QT_GA_ID`, `QT_GA_KEY`).
   chip.
 - Built-in browser on Linux: GStreamer's VP9 and AV1 decoders on the graphics chip stop at the first picture inside
   WebKitGTK (measured with VP9 on AMD), so they are switched off, and pages are told to prefer H.264.
+
+## 23. 1080p, no breaks, and a window for the video alone (27 Dec 2026)
+- **Quality:** videos play and download in 1080p until another one is chosen; that choice is kept in the settings
+  (`play_height`, `default_quality`). A video without it gives the nearest lower one. There is no "Automatic" and no
+  "Recommended" any more. Replaces what decision "smooth video" said about both.
+- **Not smooth:** a lower quality now counts for that video only, and is offered as the choice for all. First come two steps
+  that need no other stream. A program starting beside it (measured with a load of 20 on 12 threads) used to make the
+  app open the stream anew up to three times, each about a second without sound: that was the "skipping".
+- **Changing the picture** adds the new stream beside the old one (`video-add`), so the sound never stops. mpv's `mc` is
+  raised for three seconds, else the picture runs up to a second beside the sound and needs five to come back.
+- **SponsorBlock is off** until asked for: jumps nobody expects look like a fault.
+- **Small window:** a second Slint window (`mini.rs`, `mini.slint`). mpv draws into one window at a time; the one that has the
+  picture frees its renderer in its own frame, then the other makes one. The app's window stays usable. On KDE with Wayland a
+  small KWin script keeps it above the others and fetches the app's window back; other Wayland desktops get a hint instead.
+
+## 24. The Vulkan loader comes with the Windows app (28 Dec 2026)
+- `libmpv-2.dll` is linked to `vulkan-1.dll`. Graphics drivers bring that file, Windows doesn't; without it the player library
+  fails with error 126 and no video plays. Tried on a Windows machine with the file taken away, then given back.
+- The release test had passed because GitHub's machines have it. The test now takes it away and runs
+  `quicktube-desktop.exe --check`, which starts the player and ffmpeg.
+- "Missing" and "doesn't load" are told apart, the reason is shown, and **Repair** fetches the whole installer.
+- Suggestions and comments load without a player too. `QT_NO_PLAYER=1` tries that in a debug build.
+
+## 25. Player library and ffmpeg are built here (28 Dec 2026)
+- **Why:** ready-made builds each carry the whole of FFmpeg with every encoder. `packaging/media/build.sh` builds both from
+  pinned sources, and both use the same FFmpeg libraries, so the codecs are there once.
+- **What is in it:** every decoder, demuxer and protocol FFmpeg has itself, dav1d for AV1, DASH through libxml2, hardware
+  decoding (Direct3D 11, DXVA2, NVIDIA; VideoToolbox), system TLS (Schannel, Secure Transport: TLS 1.2). Of encoders,
+  muxers and filters only what the app uses, plus a few plain ones. x264 stays (8 bit): the slide show asks for it, and
+  Windows N and Server have no encoder of their own. Something new the app wants from ffmpeg has to be added there, and to
+  `packaging/media/check.py`.
+- **Not taken:** shinchiro's and zhongfly's current builds of libmpv are as big as the one before (32-34 MB packed for the
+  library alone); media-kit's small one for Windows is from 2023; FFmpeg's shared builds by BtbN need 94 MB zipped.
+- **Nothing foreign:** the Windows build fails when a file needs a DLL that is not on a list of those every Windows 10
+  has. So `vulkan-1.dll` (decision 24) is neither needed nor shipped any more; the install test still takes it away.
+- `ffmpeg.exe` now lies beside the app instead of in `tools`, where it would not find the shared libraries.
+- **Tested in every build:** `check.py` does each kind of work the app gives ffmpeg and plays H.264, HEVC, VP9 and AV1 with AAC and
+  Opus to the end, drawn through OpenGL; the app's own tests of downloads and playing use the same files.

@@ -395,7 +395,7 @@ impl App {
         use slint::winit_030::WinitWindowAccessor;
         let win = self.ui.window();
         let p = self.ui.global::<ui::Player>();
-        if p.get_mini() || p.get_full() || std::env::var_os("QT_SIZE").is_some() {
+        if p.get_full() || std::env::var_os("QT_SIZE").is_some() {
             return;
         }
         let maximized = win.is_maximized();

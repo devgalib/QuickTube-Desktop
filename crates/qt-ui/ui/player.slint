@@ -79,8 +79,8 @@ export global Player {
 export component Screen inherits Rectangle {
     in property <bool> plain;
     Rectangle { background: black; }
-    Image { width: 100%; height: 100%; source: Player.frame; image-fit: fill; visible: Player.video; }
-    if !Player.video: Image { width: 100%; height: 100%; source: Player.cover; image-fit: contain; opacity: Player.active && !Player.buffering ? 1 : 0.6; }
+    Image { width: 100%; height: 100%; source: Player.frame; image-fit: fill; visible: Player.video && !Player.mini; }
+    if !Player.video || Player.mini: Image { width: 100%; height: 100%; source: Player.cover; image-fit: contain; opacity: Player.mini ? 0.25 : Player.active && !Player.buffering ? 1 : 0.6; }
     init => { root.tell(); }
     changed width => { root.tell(); }
     changed height => { root.tell(); }
@@ -238,9 +238,14 @@ export component PlayerView inherits Rectangle {
     Timer { interval: 190ms; running: hold.click; triggered => { hold.click = false; if (!hold.skip) { Player.run("toggle"); } } }
     sleep := Timer { interval: 2800ms; running: Player.awake && Player.playing; triggered => { Player.awake = false; Tip.on = false; } }
     function wake() { if (!Player.awake || last-x != ta.mouse-x) { Player.awake = true; sleep.restart(); last-x = ta.mouse-x; } }
-    Caption { height: root.height; lift: root.shown ? 78px : 0px; }
-    if Player.buffering && Player.error == "": Spinner { size: 46px; }
-    if !Player.playing && !Player.buffering && Player.error == "" && Player.countdown == 0 && Player.active: Rectangle {
+    if !Player.mini: Caption { height: root.height; lift: root.shown ? 78px : 0px; }
+    if Player.mini && Player.error == "" && Player.countdown == 0: VerticalLayout {
+        alignment: center; spacing: 12px;
+        Text { text: @tr("The video plays in the small window"); color: white; font-size: 15px; font-weight: 700; horizontal-alignment: center; }
+        HorizontalLayout { alignment: center; Btn { text: @tr("Show the video here again"); icon: Icons.fullscreen; look: primary; clicked => { Player.run("mini"); } } }
+    }
+    if Player.buffering && !Player.mini && Player.error == "": Spinner { size: 46px; }
+    if !Player.playing && !Player.mini && !Player.buffering && Player.error == "" && Player.countdown == 0 && Player.active: Rectangle {
         width: 68px; height: 68px; border-radius: 34px; background: #000000A0;
         Icon { source: Player.ended ? Icons.replay : Icons.play; tint: white; size: 38px; }
     }
@@ -266,14 +271,14 @@ export component PlayerView inherits Rectangle {
     }
     top := Rectangle {
         y: 0; height: 76px;
-        visible: Player.full || Player.mini;
+        visible: Player.full;
         opacity: root.shown ? 1 : 0;
         animate opacity { duration: Theme.soft; }
         background: @linear-gradient(180deg, #000000B0 0%, #00000000 100%);
         HorizontalLayout {
             y: 0; height: 54px;
             padding-left: 12px; padding-right: 12px; spacing: 8px;
-            VerticalLayout { alignment: center; Ctl { icon: Player.mini ? Icons.fullscreen : Icons.arrow-back; name: Player.mini ? @tr("Back to the big window") : @tr("Leave full screen"); keys: "Esc"; clicked => { Player.run(Player.mini ? "mini" : "full"); } } }
+            VerticalLayout { alignment: center; Ctl { icon: Icons.arrow-back; name: @tr("Leave full screen"); keys: "Esc"; clicked => { Player.run("full"); } } }
             Text { text: Player.title; color: white; font-size: 15px; font-weight: 700; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
         }
     }
@@ -306,14 +311,14 @@ export component PlayerView inherits Rectangle {
             if !root.tight: sp := TextCtl { text: Player.speed; name: @tr("Speed"); clicked => { Player.menu("speed", sp.absolute-position.x, sp.absolute-position.y); } }
             if Player.quality != "": qu := TextCtl { text: Player.quality; name: @tr("Quality"); clicked => { Player.menu("quality", qu.absolute-position.x, qu.absolute-position.y); } }
             st := Ctl { icon: Icons.settings; name: @tr("More options"); clicked => { Player.menu("more", st.absolute-position.x, st.absolute-position.y); } }
-            if !root.tight && !Player.mini: Ctl { icon: Icons.picture-in-picture; name: @tr("Small window"); clicked => { Player.run("mini"); } }
-            if !Player.full && !Player.mini && root.width > 700px: Ctl { icon: Icons.theatre; name: @tr("Wide view"); on: Player.theatre; keys: "T"; clicked => { Player.run("theatre"); } }
+            if !root.tight: Ctl { icon: Icons.picture-in-picture; name: Player.mini ? @tr("Show the video here again") : @tr("Small window"); on: Player.mini; keys: "I"; clicked => { Player.run("mini"); } }
+            if !Player.full && root.width > 700px: Ctl { icon: Icons.theatre; name: @tr("Wide view"); on: Player.theatre; keys: "T"; clicked => { Player.run("theatre"); } }
             Ctl { icon: Player.full ? Icons.fullscreen-exit : Icons.fullscreen; name: Player.full ? @tr("Leave full screen") : @tr("Full screen"); keys: "F"; clicked => { Player.run("full"); } }
         }
     }
     if Player.strip && Player.beside.length > 1 && root.shown: Strip { y: root.height - 92px - self.height; }
 }
-/// Covers the window: full screen, or the small window that stays on top.
+/// Covers the window.
 export component PlayerFull inherits Rectangle {
     Rectangle { background: black; }
     PlayerView { }
@@ -339,9 +344,9 @@ export component NowBar inherits Rectangle {
             border-radius: 8px;
             clip: true;
             background: black;
-            if Player.video: Screen { }
-            if !Player.video: Image { width: 100%; height: 100%; source: Player.cover; image-fit: cover; }
-            Press { name: @tr("Open the player"); tip: @tr("Open the player"); clicked => { Player.run("open"); } }
+            if Player.video && !Player.mini: Screen { }
+            if !Player.video || Player.mini: Image { width: 100%; height: 100%; source: Player.cover; image-fit: cover; }
+            Press { name: @tr("Open the player"); tip: @tr("Open the player"); clicked => { Player.run(Player.mini ? "mini" : "open"); } }
         }
         VerticalLayout {
             alignment: center; spacing: 1px;

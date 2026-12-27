@@ -95,17 +95,27 @@ impl App {
         self.player_run(what);
         true
     }
+    /// In the small window only the keys of the player count.
+    pub fn mini_key(self: &Rc<Self>, t: &str, ctrl: bool, shift: bool, alt: bool, repeat: bool) -> bool {
+        if is(t, Key::Escape) {
+            self.player_run("mini");
+            return true;
+        }
+        if is(t, Key::UpArrow) || is(t, Key::DownArrow) {
+            self.player_run(if is(t, Key::UpArrow) { "louder" } else { "quieter" });
+            return true;
+        }
+        !ctrl && !alt && t != "/" && self.key(t, false, shift, false, repeat)
+    }
     fn player_big(&self) -> bool {
         let p = self.ui.global::<Player>();
-        p.get_full() || p.get_mini() || self.on_page("video") || self.on_page("song")
+        p.get_full() || self.on_page("video") || self.on_page("song")
     }
 
     fn escape(self: &Rc<Self>) -> bool {
         let p = self.ui.global::<Player>();
         if self.ui.global::<Popup>().get_open() {
             self.ui.global::<Popup>().set_open(false);
-        } else if p.get_mini() {
-            self.player_run("mini");
         } else if p.get_full() {
             self.player_run("full");
         } else if self.ui.global::<Cards>().get_picked() > 0 {

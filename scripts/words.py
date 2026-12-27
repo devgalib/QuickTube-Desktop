@@ -35,7 +35,7 @@ LISTS = [
     ("qt-model/src/settings.rs", r"named_enum!\(ThemeAccent", r"\}\);", r'= "[A-Z_]+", ' + STR),
     ("qt-model/src/settings.rs", r"VideoEndMode \{", r"\n    \}", r'= "[A-Z_]+", ' + STR),
     ("qt-model/src/settings.rs", r"named_enum!\(CaptionBackground", r"\}\);", r'= "[A-Z_]+", ' + STR),
-    ("qt-model/src/settings.rs", r'(?="ASK" => )', r"_ => height_of", r"=> " + STR),
+    ("qt-model/src/settings.rs", r'(?="BEST" => )', r"_ => height_of", r"=> " + STR),
     ("qt-model/src/media.rs", r"Self::Videos => ", r"\n        \}", STR),
     ("qt-browser/bridge/src/lib.rs", r"pub fn text\(self\)", r"// end", STR),
     ("qt-common/src/errors.rs", r"pub fn friendly", r"msg\.to_string", r'\n        ' + STR + r"\n"),
