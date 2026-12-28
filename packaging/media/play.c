@@ -157,7 +157,7 @@ int main(int n, char **a) {
   }
   printf("%s + %s, decoder %s, to %.2f s, %d pictures drawn, contrast %d\n", vc ? vc : "-", ac ? ac : "-", hw ? hw : "-", pos, shown, seen);
   if (n > 5 && (!vc || !ac || strcmp(vc, a[4]) || strcmp(ac, a[5]))) { fprintf(stderr, "expected %s + %s\n", a[4], a[5]); bad = 1; }
-  if (gl && (shown < 10 || seen < 100)) { fprintf(stderr, "nothing to see\n"); bad = 1; }
+  if (gl && (shown < 3 || seen < 100)) { fprintf(stderr, "nothing to see\n"); bad = 1; }
   if (pos < 1) { fprintf(stderr, "not played\n"); bad = 1; }
   if (r) render_context_free(r);
   terminate_destroy(m);

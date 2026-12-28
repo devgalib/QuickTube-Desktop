@@ -241,7 +241,8 @@ if player:
             films[secure] = ("h264", "aac")
     for how in ("null", "gl"):
         for f, (v, a) in films.items():
-            r = subprocess.run([str(player), lib, how, f, v, a], capture_output=True, stdin=subprocess.DEVNULL)
+            place = f if "://" in f else str(pathlib.Path(tmp.name, f).resolve())
+            r = subprocess.run([str(player), lib, how, place, v, a], capture_output=True, stdin=subprocess.DEVNULL)
             if r.returncode == 3:
                 print(f"note: {r.stderr.decode().strip()}, nothing drawn")
                 if "--need-gl" in sys.argv:
