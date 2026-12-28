@@ -190,3 +190,19 @@ when a build has both values (`QT_GA_ID`, `QT_GA_KEY`).
   `quicktube-desktop.exe --check`, which starts the player and ffmpeg.
 - "Missing" and "doesn't load" are told apart, the reason is shown, and **Repair** fetches the whole installer.
 - Suggestions and comments load without a player too. `QT_NO_PLAYER=1` tries that in a debug build.
+
+## 25. Player library and ffmpeg are built here (28 Dec 2026)
+- **Why:** ready-made builds each carry the whole of FFmpeg with every encoder. `packaging/media/build.sh` builds both from
+  pinned sources, and both use the same FFmpeg libraries, so the codecs are there once.
+- **What is in it:** every decoder, demuxer and protocol FFmpeg has itself, dav1d for AV1, DASH through libxml2, hardware
+  decoding (Direct3D 11, DXVA2, NVIDIA; VideoToolbox), system TLS (Schannel, Secure Transport: TLS 1.2). Of encoders,
+  muxers and filters only what the app uses, plus a few plain ones. x264 stays (8 bit): the slide show asks for it, and
+  Windows N and Server have no encoder of their own. Something new the app wants from ffmpeg has to be added there, and to
+  `packaging/media/check.py`.
+- **Not taken:** shinchiro's and zhongfly's current builds of libmpv are as big as the one before (32-34 MB packed for the
+  library alone); media-kit's small one for Windows is from 2023; FFmpeg's shared builds by BtbN need 94 MB zipped.
+- **Nothing foreign:** the Windows build fails when a file needs a DLL that is not on a list of those every Windows 10
+  has. So `vulkan-1.dll` (decision 24) is neither needed nor shipped any more; the install test still takes it away.
+- `ffmpeg.exe` now lies beside the app instead of in `tools`, where it would not find the shared libraries.
+- **Tested in every build:** `check.py` does each kind of work the app gives ffmpeg and plays H.264, HEVC, VP9 and AV1 with AAC and
+  Opus to the end, drawn through OpenGL; the app's own tests of downloads and playing use the same files.

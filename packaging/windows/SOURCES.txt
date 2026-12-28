@@ -1,10 +1,8 @@
-QuickTube Desktop for Windows comes with three pieces of software made by others, unchanged:
+QuickTube Desktop for Windows comes with software made by others, built from its unchanged source:
 
-libmpv-2.dll    mpv player library, GPL-2.0-or-later. Source: https://github.com/mpv-player/mpv
-                Built by https://github.com/shinchiro/mpv-winbuild-cmake (recipes and versions of everything in it).
-ffmpeg.exe      FFmpeg, GPL-3.0-or-later. Source: https://ffmpeg.org and https://github.com/FFmpeg/FFmpeg
-                Built by https://www.gyan.dev/ffmpeg/builds; see FFMPEG-README.txt for what is in it.
-vulkan-1.dll    Vulkan loader, Apache-2.0, see VULKAN-LICENSE.txt. Source: https://github.com/KhronosGroup/Vulkan-Loader
-                Built by LunarG. libmpv-2.dll doesn't load without it, and Windows itself doesn't have it.
+libmpv-2.dll                       mpv player library, GPL-2.0-or-later, https://mpv.io
+av*.dll, sw*.dll and ffmpeg.exe    FFmpeg, GPL-2.0-or-later, https://ffmpeg.org
 
-Exact files:
+Built into them: the libraries listed in MEDIA-SOURCES.txt, with their licences, the exact source files and their
+SHA-256. MEDIA-BUILD.txt says how they were built; the recipe is packaging/media in
+https://github.com/devgalib/QuickTube-Desktop. The licence texts lie beside this file.

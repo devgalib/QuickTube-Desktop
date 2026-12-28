@@ -1,0 +1,8 @@
+QuickTube Desktop for macOS comes with software made by others, built from its unchanged source:
+
+libmpv.2.dylib                     mpv player library, GPL-2.0-or-later, https://mpv.io
+libav*, libsw* and ffmpeg          FFmpeg, GPL-2.0-or-later, https://ffmpeg.org
+
+Built into them: the libraries listed in MEDIA-SOURCES.txt, with their licences, the exact source files and their
+SHA-256. MEDIA-BUILD.txt says how they were built; the recipe is packaging/media in
+https://github.com/devgalib/QuickTube-Desktop. The licence texts lie beside this file.

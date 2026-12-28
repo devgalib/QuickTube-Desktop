@@ -136,14 +136,15 @@ After `scripts/release.sh` (a release build without the names of your folders in
 scripts/package-linux.sh
 ```
 
-The Windows installers and the `.zip` are packed on Linux from the `.exe` files (needs python3, makensis and 7z). libmpv and ffmpeg
-are fetched once and checked against the checksums in `packaging/windows/parts.txt`:
+The Windows installers and the `.zip` are packed on Linux from the `.exe` files (needs python3 and makensis). The player library and
+ffmpeg are built from the pinned sources in `packaging/media/sources.txt`; the first lines of `build.sh` say what that needs:
 
 ```bash
+packaging/media/build.sh windows .dev/media/windows
 scripts/package-windows.sh folder-with-the-exe-files
 ```
 
-On macOS `scripts/package-macos.sh` makes the `.dmg`. `.github/workflows/build.yml` does all of this for every push to
+On macOS `packaging/media/build.sh macos .dev/media/macos` and then `scripts/package-macos.sh` make the `.dmg`. `.github/workflows/build.yml` does all of this for every push to
 `main` and publishes it as a release: see [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Licence
