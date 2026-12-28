@@ -4877,7 +4877,7 @@ version = "2.0.0"
 dependencies = [
  "arboard",
  "argon2",
- "base64 0.22.1",
+ "base64 0.23.1",
  "chrono",
  "fs4",
  "futures-util",
@@ -4927,7 +4927,7 @@ dependencies = [
 name = "qt-browser"
 version = "2.0.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "fs4",
  "gtk",
  "qt-bridge",
@@ -4995,7 +4995,7 @@ dependencies = [
 name = "qt-extract"
 version = "2.0.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "futures-util",
  "log",
  "qt-common",
